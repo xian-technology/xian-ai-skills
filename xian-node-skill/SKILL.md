@@ -212,10 +212,10 @@ validator `chi_cost_change` vote. In `xian-stack` the genesis inputs are
 
 ## Execution Policy And Upgrades
 
-Genesis commits `__execution_policy`: execution revision `xvm-execution-15`,
+Genesis commits `__execution_policy`: execution revision `xvm-execution-16`,
 gas schedule `xvm-gas-7`, bytecode `xvm-2`, set codec `xian-set-1`, contract
-admission `xian-admission-4` and transaction admission
-`xian-fastpath-admission-3`. The node checks that exact record in genesis, in
+admission `xian-admission-5` and transaction admission
+`xian-fastpath-admission-4`. The node checks that exact record in genesis, in
 persisted state and against its native runtime before it bootstraps contracts
 or replaces state, and refuses to start on any mismatch. Each execution
 revision changes transaction results or app hashes (revision 14 also uses state
@@ -225,7 +225,8 @@ history with its own pinned image. BDS spools/snapshots and application
 snapshots carry the policy and are rejected across revisions.
 
 The `zk` runtime feature (`__runtime_features.zk`, set in genesis) is chain
-state too. Governance can switch it with a state patch. Before a patch enables
+state too. The strict hybrid account profile pins it off. On compatible
+classical profiles, governance can switch it with a state patch. Before a patch enables
 it, install the native zk verifier
 (`xian-tech-abci[zk]`) on every validator: a node without it halts at the
 activation block (state untouched) and resumes after the install and a
