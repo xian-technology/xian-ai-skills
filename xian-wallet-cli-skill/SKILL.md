@@ -25,8 +25,9 @@ wallet implementation, use the Xian Wallet skill.
   owner or trusted signer. A watch-only account records a public address
   for role separation.
 
-For registered hybrid senders, the owner approves with the coordinated SDK's
-`--active-backup` and a current `--authority` obtained independently from the
+Wallet CLI 0.3 includes hybrid signing. In the candidate checkout, use
+`uv sync --locked` and `uv run --locked xian-wallet`. For registered hybrid
+senders, the owner approves with `--active-backup` and a current `--authority` obtained independently from the
 owner's verifying node. Refresh that public record after rotation. The agent
 may prepare and submit a reviewed transfer and relay an exact signed rotation or
 recovery with `account submit-transition`. The owner generates its fresh keys
