@@ -25,6 +25,15 @@ wallet implementation, use the Xian Wallet skill.
   owner or trusted signer. A watch-only account records a public address
   for role separation.
 
+For registered hybrid senders, the owner approves with the coordinated SDK's
+`--active-backup` and a current `--authority` obtained independently from the
+owner's verifying node. Refresh that public record after rotation. The agent
+may prepare and submit a reviewed transfer and relay an exact signed rotation or
+recovery with `account submit-transition`. The owner generates its fresh keys
+offline with `account change-keys` and confirms the committed record. Keep the master, active backup and
+password on the owner's machines. Grant and message-signing flows require
+their own supported authority model.
+
 ## Request a specific approval
 
 1. Prepare using the intended sender, recipient, asset, and exact amount.
