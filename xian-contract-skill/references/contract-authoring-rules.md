@@ -344,8 +344,8 @@ security, lotteries with value, validator selection, or secret generation.
 
 ## Limits And Metering
 
-Important current limits (execution revision `xvm-execution-15`, gas schedule
-`xvm-gas-7`, contract admission `xian-admission-4`):
+Important current limits (execution revision `xvm-execution-16`, gas schedule
+`xvm-gas-7`, contract admission `xian-admission-5`):
 
 - execution depth (recursion plus cross-contract reentry): 128 frames
 - max hash dimensions: 16

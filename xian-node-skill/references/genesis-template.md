@@ -15,6 +15,11 @@ xian network create localnet-1 --chain-id xian-localnet-1 \
 LOCALNET_NODES=5 make localnet-init
 ```
 
+The example below uses Ed25519 consensus. For a strict network, generate a
+distinct ML-DSA-65 FilePV key for each validator, bind it to the staking
+account and supply the matching public hybrid account records at genesis.
+Keep all private account and consensus key material out of the manifest.
+
 Use this reference only to inspect generated genesis. Editing serialized
 state or balances by hand breaks the state root, and the node refuses to
 start.
@@ -51,7 +56,7 @@ A generated `config/genesis.json` has these top-level fields:
     "hash": "<STATE_ROOT_HEX>",
     "number": 0,
     "genesis": [
-      {"key": "__execution_policy", "value": {"execution_revision": "xvm-execution-15", "gas_schedule": "xvm-gas-7", "...": "..."}},
+      {"key": "__execution_policy", "value": {"execution_revision": "xvm-execution-16", "gas_schedule": "xvm-gas-7", "...": "..."}},
       {"key": "__fee_policy", "value": {"tx_fee_mode": "paid_metered", "max_tx_chi": 200000, "max_block_chi": 500000}},
       {"key": "currency.balances:<ACCOUNT>", "value": "..."}
     ],
