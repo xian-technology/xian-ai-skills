@@ -224,15 +224,7 @@ cannot be started with a newer image: start a fresh chain, or replay old
 history with its own pinned image. BDS spools/snapshots and application
 snapshots carry the policy and are rejected across revisions.
 
-The `zk` runtime feature (`__runtime_features.zk`, set in genesis) is chain
-state too. The strict hybrid account profile pins it off. On compatible
-classical profiles, governance can switch it with a state patch. Before a patch enables
-it, install the native zk verifier
-(`xian-tech-abci[zk]`) on every validator: a node without it halts at the
-activation block (state untouched) and resumes after the install and a
-restart; startup and snapshot import refuse a zk-enabled state on it the same
-way. With zk off, zk contract deploys and calls fail with ordinary receipts and
-the chain keeps running.
+The experimental MatRiCT+ pool requires its dedicated genesis bundle. Standard genesis configurations leave it disabled. The active runtime accepts only native XIAN payments through the canonical pool. Use the historical image for earlier execution revisions.
 
 Blocks always execute serially. The speculative parallel executor and its
 `parallel_execution_*` settings were removed; a `xian.toml` that still sets
@@ -249,8 +241,6 @@ The node profile can enable:
 - `--enable-intentkit` for the optional `xian-intentkit` sidecar stack
 - `--enable-dex-automation` for the optional deterministic DEX automation
   sidecar
-- `--enable-shielded-relayer` for the optional proof-bound shielded submission
-  relayer
 
 Example:
 
@@ -264,7 +254,6 @@ xian network join agent-node \
   --enable-monitoring \
   --enable-intentkit \
   --enable-dex-automation \
-  --enable-shielded-relayer \
   --init-node
 ```
 

@@ -95,7 +95,7 @@ Python wheel publication fails.
 
 | Repo or unit | Publishing surface |
 | --- | --- |
-| Contracting accounts/runtime-types/compiler-core/VM/zk/root | Separate PyPI packages and tag prefixes; compiler also publishes npm |
+| Contracting accounts/runtime-types/compiler-core/VM/root | Separate PyPI packages and tag prefixes; compiler also publishes npm |
 | Python SDK, ABCI, CLI, linter | PyPI and GitHub releases |
 | JS SDK | Coordinated `@xian-tech/*` npm packages and GitHub release |
 | Browser wallet | `@xian-tech/wallet-core` npm package and extension assets |
@@ -112,7 +112,7 @@ install paths are available. Recheck any standalone install path after publicati
   locks for changed sibling metadata. Check other affected repos even when they
   do not publish; stale local-package versions break locked installs there too.
 - Keep published extras split correctly, such as SDK compile/eth/hd and runtime
-  zk extras. Do not let a sibling checkout hide a missing registry dependency.
+  native runtime extras. Do not let a sibling checkout hide a missing registry dependency.
 - Resolve release manifests and workflow checkouts to immutable **released
   source** commits. A later infrastructure-only fix on `main` need not change
   the source used for an existing tag. Do not blindly replace pins with latest

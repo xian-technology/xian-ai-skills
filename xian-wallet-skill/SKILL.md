@@ -143,23 +143,11 @@ Use:
 If a user reports "Node unreachable," validate the RPC endpoint first. A valid
 dashboard URL does not make the wallet operational by itself.
 
-## Shielded Snapshot Recovery
+## Private XIAN recovery
 
-The wallets now treat shielded backups as first-class state:
+An experimental network with the native XIAN pool can accept deposits, private payments and withdrawals. The wallet stores the private recovery information separately from public account custody. Issue single-use invoices, scan committed ledger deliveries, check decrypted coins and spent serials, and sign the outer fee-paying transaction only after showing its scope and cost. Private contract commands and other tokens have no submission route.
 
-- save/import a `state_snapshot`
-- export a stored snapshot
-- remove a stored snapshot
-- include stored snapshots in encrypted wallet backups
-- check indexed history after a stored snapshot to detect staleness
-
-The important user-facing truth is:
-
-- seed-only recovery is not the same as shielded wallet recovery
-- shielded note rediscovery still depends on indexed history or a saved
-  `state_snapshot`
-
-Any wallet UX around privacy should keep that distinction explicit.
+Historical `state_snapshot` backups use their original chain, pool, format and pinned recovery tooling. Read and export them without converting them into a balance in a new pool.
 
 ## When To Add A First-Class Wallet Flow
 

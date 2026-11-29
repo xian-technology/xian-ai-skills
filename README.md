@@ -33,7 +33,6 @@ Copy the relevant skill folders into your agent's skills directory:
 cp -r xian-sdk-skill        /path/to/agent/skills/
 cp -r xian-node-skill       /path/to/agent/skills/
 cp -r xian-dex-skill        /path/to/agent/skills/
-cp -r xian-zk-skill         /path/to/agent/skills/
 cp -r xian-bds-skill        /path/to/agent/skills/
 cp -r xian-wallet-skill     /path/to/agent/skills/
 cp -r xian-wallet-cli-skill /path/to/agent/skills/
@@ -58,8 +57,7 @@ to.
 - **CLI invocation is explicit.** Installed operator flows use the `xian`
   console command. Local source-tree flows use `uv run --project
   /path/to/xian-cli xian ...`.
-- **Launch defaults stay conservative.** Draft mainnet manifests and privacy
-  catalogs are launch-planning inputs, not permission to add public RPC defaults,
+- **Launch defaults stay conservative.** Draft mainnet manifests are launch-planning inputs, not permission to add public RPC defaults,
   public chain IDs, or approved mainnet proving artifacts to code examples.
 - **One skill per surface.** Splitting by surface keeps prompt
   context tight: an agent doing DEX work does not need governance
@@ -75,9 +73,8 @@ to.
 | Skill                                                       | Use it for                                                                                                                                  |
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | [`xian-sdk-skill`](./xian-sdk-skill/)                       | Build applications on Xian with the current Python SDK (`xian-tech-py`): helper clients, tx submission, chi estimation, source deploy, indexed reads. |
-| [`xian-node-skill`](./xian-node-skill/)                     | Operate Xian nodes with the current CLI (`xian-tech-cli`) and stack model: create or join manifest-backed networks, run validators / BDS nodes, respect the genesis fee and execution policies, attach optional relayer, dashboard, monitoring, and automation layers. |
+| [`xian-node-skill`](./xian-node-skill/)                     | Operate Xian nodes with the current CLI (`xian-tech-cli`) and stack model: create or join manifest-backed networks, run validators / BDS nodes, respect the genesis fee and execution policies, attach optional dashboard, monitoring, and automation layers. |
 | [`xian-dex-skill`](./xian-dex-skill/)                       | Work with the current Xian DEX: quote through `con_dex`, single-pair flows via `con_dex_helper`, LP-token-backed liquidity, indexed event reads. |
-| [`xian-zk-skill`](./xian-zk-skill/)                         | Work with the current shielded-note privacy stack: deposit / transfer / withdraw, `xian-zk` wallet and proving APIs, relayer and ceremony constraints. |
 | [`xian-bds-skill`](./xian-bds-skill/)                       | Check BDS and PostGraphile availability, query indexed history and DEX markets, sync shielded wallets, and recover the index. |
 | [`xian-wallet-skill`](./xian-wallet-skill/)                 | Work with current browser and mobile wallets: provider approvals, wallet-owned swaps, activity, WalletConnect, network settings, shielded backup. |
 | [`xian-wallet-cli-skill`](./xian-wallet-cli-skill/) | Use the terminal wallet, route exact approvals, enforce agent grants, and recover receipts. |

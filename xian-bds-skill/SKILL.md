@@ -1,6 +1,6 @@
 ---
 name: xian-bds
-description: Use Xian's optional BDS indexed reads and PostGraphile GraphQL. Check availability and freshness, query indexed blocks, transactions, events, state and DEX history, sync shielded wallets, or recover an index.
+description: Use Xian's optional BDS indexed reads and PostGraphile GraphQL. Check availability and freshness, query indexed blocks, transactions, events, state and DEX history, sync shielded wallets, or recover an index. Current MatRiCT+ wallets use committed native pool state.
 ---
 
 # Xian BDS Skill
@@ -128,7 +128,7 @@ restoring, resume the writer and verify that indexed height advances and the
 spool drains. The archive restores indexed PostgreSQL data. Full node recovery
 also needs matching application and consensus stores.
 
-For shielded wallet sync, prefer `shielded_wallet_history` and resume with
+For historical shielded wallet recovery, prefer `shielded_wallet_history` and resume with
 `after_note_index`. Lower-level event, tag, and transaction scans are
 compatibility fallbacks. Shielded note rediscovery needs indexed history or
 a saved `state_snapshot`. Keep a recoverable source for historical encrypted
