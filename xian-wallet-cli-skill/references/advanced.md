@@ -22,13 +22,27 @@
   Recover from an uncertain HTTP response using the same signed payment ID.
   Approval grants for token transfers do not cover x402 permits.
 
-## Dapps and shielded assets
+## Dapps and private XIAN
 
 - The owner pairs with `walletconnect pair --account ACCOUNT --network PROFILE`
   and reviews each write request in the terminal. The service requires the
   optional installed transport and the owner's configured Reown project ID.
-- Shielded recovery, sync, and proving run on the owner machine with its
-  encrypted snapshot, the supported network's indexed history, and its
-  matching trusted proving bundle. An agent can relay only the resulting
-  reviewed public proposal and signed approval. Ordinary direct submission
-  does not conceal origin transport metadata.
+- A native private wallet uses `shielded create --out BACKUP` and
+  `shielded invoice BACKUP --out INVOICE` on an enabled network. Keep the
+  password and encrypted backup on the owner's machine with the local
+  `xian-matrict-wallet` engine. Fetch the complete pool history from the
+  owner's validating node. A receiving invoice is public and single-use.
+- `shielded allowance --from SPONSOR --amount ATOMS --out ALLOWANCE` prepares
+  the exact public deposit allowance. Submit it and confirm success first.
+  One XIAN equals 100,000,000 atoms. For `shielded prepare ACTION BACKUP
+  --from SPONSOR --amount ATOMS --out PLAN`, the actions are `deposit`,
+  `transfer --to INVOICE_FILE` and `withdraw --to PUBLIC_ACCOUNT`.
+  The owner reviews the private amount and destination during local
+  preparation. Relay only the public proposal and the corresponding approval.
+  Track the receipt by hash. Ordinary transfer grants cover their explicit
+  scope. The public fee payer and network connection remain observable.
+- The owner can restore an encrypted backup with `shielded restore BACKUP
+  --out RESTORED`, then `shielded sync RESTORED` to discover current notes.
+  For historical note files use the optional legacy-archive extra and
+  `shielded archive import-seed`, `sync` or `export-recovery` on the original
+  chain and contract.
