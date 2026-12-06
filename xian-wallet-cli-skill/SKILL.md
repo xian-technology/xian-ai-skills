@@ -91,7 +91,9 @@ be relayable. An expired proposal can still be tracked by hash. Never
 interpret a signing approval as a successful transaction.
 
 For private XIAN, the owner can review the invoice, decimal amount and local fee
-ceiling with `--review-only`. Creating a native record authorizes that movement.
+ceiling with `--review-only`. Read the current paid transaction limit from the selected validating node before
+creating a record or signing a pool call. If the wallet reports a lower cap,
+return to the owner for a revised budget. Creating a native record authorizes that movement.
 Keep the relayable file on the owner’s machine for local fee approval and submission. The fee payer remains public. For deposit, payment, withdrawal and
 encrypted recovery, as well as swaps, NFTs, x402 and WalletConnect, read
 [Advanced wallet workflows](references/advanced.md).
