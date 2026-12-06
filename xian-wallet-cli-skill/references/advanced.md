@@ -27,20 +27,41 @@
 - The owner pairs with `walletconnect pair --account ACCOUNT --network PROFILE`
   and reviews each write request in the terminal. The service requires the
   optional installed transport and the owner's configured Reown project ID.
-- A native private wallet uses `shielded create --out BACKUP` and
-  `shielded invoice BACKUP --out INVOICE` on an enabled network. Keep the
-  password and encrypted backup on the owner's machine with the local
-  `xian-matrict-wallet` engine. Fetch the complete pool history from the
-  owner's validating node. A receiving invoice is public and single-use.
-- `shielded allowance --from SPONSOR --amount ATOMS --out ALLOWANCE` prepares
-  the exact public deposit allowance. Submit it and confirm success first.
-  One XIAN equals 100,000,000 atoms. For `shielded prepare ACTION BACKUP
-  --from SPONSOR --amount ATOMS --out PLAN`, the actions are `deposit`,
-  `transfer --to INVOICE_FILE` and `withdraw --to PUBLIC_ACCOUNT`.
-  The owner reviews the private amount and destination during local
-  preparation. Relay only the public proposal and the corresponding approval.
-  Track the receipt by hash. Ordinary transfer grants cover their explicit
-  scope. The public fee payer and network connection remain observable.
-- The owner can restore an encrypted backup with `shielded restore BACKUP
-  --out RESTORED`, then `shielded sync RESTORED` to discover current notes.
-  Use the owner's verifying node with the pool state and its checkpoint header.
+- For private XIAN, use the owner's local engine and trusted validating node.
+  The owner can open `ui` → **Private XIAN**, or run `private create --out WALLET`.
+  Preserve the encrypted wallet with `account backup --private-wallet WALLET
+  --out COPY`. Ask the owner to keep custody files and passwords local.
+- `receive --private-wallet WALLET --out INVOICE` creates a one-time invoice.
+  Share it with the intended payer over their authorized channel. Authenticate
+  the full invoice fingerprint separately when needed. The payer prepares with
+  `send --private-wallet WALLET --from PUBLIC_FEE_PAYER --to INVOICE
+  --amount XIAN --chi-limit LIMIT --review-only`. This creates no record. These commands accept decimal XIAN with up to
+  eight decimal places. With `--invoice-fingerprint HEX` the local wallet
+  checks the exact file against the supplied SHA-256 digest.
+- `private deposit WALLET --from PAYER --amount XIAN --out PLAN` prepares
+  either an exact public allowance or the deposit. Read the operation, obtain
+  approval and confirm its committed receipt. If it was the allowance,
+  repeat with a fresh output file for the deposit. A withdrawal uses
+  `private withdraw WALLET --from PAYER --amount XIAN --to PUBLIC_ADDRESS
+  --chi-limit LIMIT --out PLAN`. The amount at either boundary and the withdrawal address are
+  public. The fee payer is visible for every transaction.
+- Native deposits, payments and withdrawals use local numeric fee ceilings.
+  Public `currency.approve` can be simulated. To cancel an outstanding
+  allowance, prepare `private revoke --from PAYER --out PLAN`, authorize the
+  public proposal and confirm its receipt.
+- Creating the native record authorizes the movement independently of the
+  outer fee payer. The human must consent, or their trusted local process must
+  explicitly pass `--authorize-record`. Keep the resulting 0600 proposal on
+  the owner's device for local approval/submission. No agent, remote signer or
+  RPC simulator should receive the raw draft. Anyone with it can relay a
+  payment/withdrawal or enroll the same deposit outputs first.
+- Keep the intended private amount and invoice in the local owner review.
+  The detached public pay proposal conceals both. Authenticate the proposal
+  ID from trusted local preparation and pass it to the signer using
+  `approve --expected-proposal-id ID`. Track the signed transaction by hash
+  with `receipt` or `activity --private --refresh`. Resume an uncertain
+  submission using its existing signed bytes.
+- Restore with `account restore-backup COPY --private-out WALLET` and use
+  `private status WALLET` to scan committed notes and reconcile local receipts.
+  Existing `shielded` scripting commands retain integer atomic amounts. One
+  XIAN equals 100,000,000 atoms.

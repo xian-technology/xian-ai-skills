@@ -143,7 +143,11 @@ dashboard URL does not make the wallet operational by itself.
 
 ## Private XIAN recovery
 
-An experimental network with the native XIAN pool can accept deposits, private payments and withdrawals. The wallet stores the private recovery information separately from public account custody. Issue single-use invoices, scan committed ledger deliveries, check decrypted coins and spent serials, and sign the outer fee-paying transaction only after showing its scope and cost. Private contract commands and other tokens have no submission route.
+On an experimental network with the native XIAN pool enabled, confirm the operator’s chain, pool and validating-node profile. Browser and mobile users enter private payments through the native XIAN **Send** and **Receive** screens. Create a fresh one-time invoice, share the complete `.xmi` file directly with the payer and use its full fingerprint for a second-channel check. Keep invoices out of public token transfers.
+
+Manage private XIAN in extension settings or from the mobile home screen. Funding requires separate approval of an exact public allowance and a deposit, each with a successful receipt. A public allowance or revocation can be estimated with the validating node when the user explicitly selects that option. Deposits, payments and withdrawals use local chi budgets. Keep their prepared records on the device until the owner confirms the operation, amount, destination, chain, public fee payer and cap. A withdrawal makes its amount and destination public.
+
+Keep the encrypted private wallet backup, its password and the original network profile. On recovery, scan committed deliveries and spent serials using the selected validator, then check the finalized private balance. Resume an interrupted submission using the saved signed transaction and its receipt hash. Public fee-payer custody is separate.
 
 ## When To Add A First-Class Wallet Flow
 

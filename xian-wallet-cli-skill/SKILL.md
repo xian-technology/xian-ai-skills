@@ -90,5 +90,8 @@ explicit owner decision because both already-signed transactions may still
 be relayable. An expired proposal can still be tracked by hash. Never
 interpret a signing approval as a successful transaction.
 
-For swaps, NFTs, x402, WalletConnect, and shielded notes, read
+For private XIAN, the owner can review the invoice, decimal amount and local fee
+ceiling with `--review-only`. Creating a native record authorizes that movement.
+Keep the relayable file on the owner’s machine for local fee approval and submission. The fee payer remains public. For deposit, payment, withdrawal and
+encrypted recovery, as well as swaps, NFTs, x402 and WalletConnect, read
 [Advanced wallet workflows](references/advanced.md).
