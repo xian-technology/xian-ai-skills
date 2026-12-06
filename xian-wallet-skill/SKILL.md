@@ -1,6 +1,6 @@
 ---
 name: xian-wallet
-description: Work with Xian's current browser and mobile wallets. Use when implementing wallet UX, provider approvals, network settings, watched assets, contract-call flows, or shielded snapshot recovery behavior.
+description: Work with Xian's current browser and mobile wallets. Use when implementing wallet UX, provider approvals, network settings, watched assets, contract-call flows, or private payment recovery.
 ---
 
 # Xian Wallet Skill
@@ -44,9 +44,7 @@ Current wallet capabilities include:
 - in-wallet DEX swap / trade flows
 - advanced contract-call flows
 - indexed activity/history reads with local fallback behavior
-- shielded `state_snapshot` storage, export, removal, and inclusion in wallet
-  backup exports
-- indexed-history checks to detect stale shielded snapshots
+- MatRiCT private payment profiles and recovery from the committed pool ledger
 - lock/unlock flows and encrypted backup export/import
 - WalletConnect dapp sessions on mobile
 
@@ -146,8 +144,6 @@ dashboard URL does not make the wallet operational by itself.
 ## Private XIAN recovery
 
 An experimental network with the native XIAN pool can accept deposits, private payments and withdrawals. The wallet stores the private recovery information separately from public account custody. Issue single-use invoices, scan committed ledger deliveries, check decrypted coins and spent serials, and sign the outer fee-paying transaction only after showing its scope and cost. Private contract commands and other tokens have no submission route.
-
-Historical `state_snapshot` backups use their original chain, pool, format and pinned recovery tooling. Read and export them without converting them into a balance in a new pool.
 
 ## When To Add A First-Class Wallet Flow
 

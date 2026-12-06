@@ -250,7 +250,6 @@ state_history = xian.get_state_history("currency.balances:some_address", limit=2
 dev_rewards = xian.get_developer_rewards(wallet.public_key)
 token_contracts = xian.get_token_contracts(limit=20)
 token_balances = xian.get_token_balances(wallet.public_key, include_zero=False)
-shielded_tags = xian.list_shielded_output_tags("tag-value", limit=100)
 dex_candles = xian.list_dex_candles(market_id="7", interval="1m", limit=100)
 ```
 

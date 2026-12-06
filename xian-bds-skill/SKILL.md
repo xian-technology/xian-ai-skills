@@ -1,6 +1,6 @@
 ---
 name: xian-bds
-description: Use Xian's optional BDS indexed reads and PostGraphile GraphQL. Check availability and freshness, query indexed blocks, transactions, events, state and DEX history, sync shielded wallets, or recover an index. Current MatRiCT+ wallets use committed native pool state.
+description: Use Xian's optional BDS indexed reads and PostGraphile GraphQL. Check availability and freshness, query indexed blocks, transactions, events, state and DEX history, or recover an index. Current MatRiCT+ wallets use committed native pool state.
 ---
 
 # Xian BDS Skill
@@ -8,8 +8,7 @@ description: Use Xian's optional BDS indexed reads and PostGraphile GraphQL. Che
 ## Choose a Read Surface
 
 When enabled, BDS indexes finalized blocks in PostgreSQL for history, event
-replay, token inventory, DEX candles, developer rewards, and shielded wallet
-sync. Indexed ABCI routes require BDS on the queried node. PostGraphile is an
+replay, token inventory, DEX candles, and developer rewards. Indexed ABCI routes require BDS on the queried node. PostGraphile is an
 optional, read-only GraphQL API over that index. Consensus, transaction
 submission, and zk proof verification work without either service.
 
@@ -48,7 +47,6 @@ with Xian("http://127.0.0.1:26657") as xian:
     history = xian.get_state_history("currency.balances:alice", limit=25)
     token_contracts = xian.get_token_contracts(limit=20)
     token_balances = xian.get_token_balances("owner_key", include_zero=False)
-    shielded = xian.list_shielded_wallet_history("tag-value", after_note_index=0)
 ```
 
 The current Python client decodes V2 contract data recursively, including
@@ -127,12 +125,6 @@ The default archive is `.cometbft/snapshots/xian-bds-snapshot.tar.gz`. After
 restoring, resume the writer and verify that indexed height advances and the
 spool drains. The archive restores indexed PostgreSQL data. Full node recovery
 also needs matching application and consensus stores.
-
-For historical shielded wallet recovery, prefer `shielded_wallet_history` and resume with
-`after_note_index`. Lower-level event, tag, and transaction scans are
-compatibility fallbacks. Shielded note rediscovery needs indexed history or
-a saved `state_snapshot`. Keep a recoverable source for historical encrypted
-payloads when serving wallet clients on a pruned chain.
 
 ## Validation
 
