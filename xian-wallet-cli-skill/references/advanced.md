@@ -43,6 +43,4 @@
   scope. The public fee payer and network connection remain observable.
 - The owner can restore an encrypted backup with `shielded restore BACKUP
   --out RESTORED`, then `shielded sync RESTORED` to discover current notes.
-  For historical note files use the optional legacy-archive extra and
-  `shielded archive import-seed`, `sync` or `export-recovery` on the original
-  chain and contract.
+  Use the owner's verifying node with the pool state and its checkpoint header.
