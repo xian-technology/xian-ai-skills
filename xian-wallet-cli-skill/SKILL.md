@@ -31,7 +31,9 @@ senders, the owner approves with `--active-backup` and a current `--authority` o
 owner's verifying node. Refresh that public record after rotation. The agent
 may prepare and submit a reviewed transfer and relay an exact signed rotation or
 recovery with `account submit-transition`. The owner generates its fresh keys
-offline with `account change-keys` and confirms the committed record. Keep the master, active backup and
+offline with `account change-keys`, approves rotation or recovery with the
+current recovery credential or master, and confirms the committed record.
+Save and verify the encrypted replacement master. Keep the master, active backup and
 password on the owner's machines. Grant and message-signing flows require
 their own supported authority model.
 
