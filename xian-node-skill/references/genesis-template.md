@@ -56,7 +56,18 @@ A generated `config/genesis.json` has these top-level fields:
     "hash": "<STATE_ROOT_HEX>",
     "number": 0,
     "genesis": [
-      {"key": "__execution_policy", "value": {"execution_revision": "xvm-execution-16", "gas_schedule": "xvm-gas-7", "...": "..."}},
+      {
+        "key": "__execution_policy",
+        "value": {
+          "execution_revision": "xvm-execution-17",
+          "gas_schedule": "xvm-gas-8",
+          "bytecode_version": "xvm-2",
+          "set_codec": "xian-set-1",
+          "compiler_admission_revision": "xian-admission-6",
+          "tx_admission_revision": "xian-fastpath-admission-4",
+          "account_authorization_revision": "xian-account-authorization-2"
+        }
+      },
       {"key": "__fee_policy", "value": {"tx_fee_mode": "paid_metered", "max_tx_chi": 200000, "max_block_chi": 500000}},
       {"key": "currency.balances:<ACCOUNT>", "value": "..."}
     ],
@@ -70,7 +81,7 @@ Xian keeps its application state in `abci_genesis`, not in CometBFT's
 
 | Field | Meaning |
 |-------|---------|
-| `abci_genesis.genesis` | Ordered `{key, value}` state entries: system contracts (`currency`, `validators`, `governance`, `dao`, `rewards`, `chi_cost`, `zk_registry`, ...) and the node-read records `__execution_policy` (never patchable), `__fee_policy` and `__runtime_features.*` (patchable by governance only to valid values) |
+| `abci_genesis.genesis` | Ordered `{key, value}` state entries: system contracts (`currency`, `validators`, `governance`, `dao`, `rewards`, `chi_cost`, ...) and the node-read records `__execution_policy` (never patchable), `__fee_policy` and `__runtime_features.*` (patchable by governance only to valid values) |
 | `abci_genesis.hash` | State root of those entries (`xian-state-root-v3`) |
 | `app_hash` | The same state root, so CometBFT's first block commits to it |
 | `abci_genesis.origin` | Founder public key and signature over the genesis block (empty when no founder key signed it) |

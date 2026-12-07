@@ -344,8 +344,8 @@ security, lotteries with value, validator selection, or secret generation.
 
 ## Limits And Metering
 
-Important current limits (execution revision `xvm-execution-16`, gas schedule
-`xvm-gas-7`, contract admission `xian-admission-5`):
+Important current limits (execution revision `xvm-execution-17`, gas schedule
+`xvm-gas-8`, contract admission `xian-admission-6`):
 
 - execution depth (recursion plus cross-contract reentry): 128 frames
 - max hash dimensions: 16
@@ -366,7 +366,7 @@ Current byte costs, in raw meter units (1,000 raw units = 1 chi;
 - return values: 25 units / encoded byte
 
 Size-dependent work is element work at 24 raw units per unit (gas schedule
-`xvm-gas-7`): per comparison, per container member copied or allocated, per
+`xvm-gas-8`): per comparison, per container member copied or allocated, per
 node of a value crossing a contract boundary, per 64 bytes of text copied, per
 128 bytes compared, per 8 bytes searched or copied by string operations
 (`find`, `in`, `replace`, `split(sep)`, `join`, slicing) and per 2 bytes of

@@ -212,12 +212,13 @@ validator `chi_cost_change` vote. In `xian-stack` the genesis inputs are
 
 ## Execution Policy And Upgrades
 
-Genesis commits `__execution_policy`: execution revision `xvm-execution-16`,
-gas schedule `xvm-gas-7`, bytecode `xvm-2`, set codec `xian-set-1`, contract
-admission `xian-admission-5` and transaction admission
-`xian-fastpath-admission-4`. The node checks that exact record in genesis, in
-persisted state and against its native runtime before it bootstraps contracts
-or replaces state, and refuses to start on any mismatch. Each execution
+Genesis commits `__execution_policy`: execution revision `xvm-execution-17`,
+gas schedule `xvm-gas-8`, bytecode `xvm-2`, set codec `xian-set-1`, contract
+admission `xian-admission-6`, transaction admission `xian-fastpath-admission-4`
+and account authorization `xian-account-authorization-2`. The node checks that
+exact record in genesis, in persisted state and against its native runtime
+before it bootstraps contracts or replaces state, and refuses to start on any
+mismatch. Each execution
 revision changes transaction results or app hashes (revision 14 also uses state
 root `xian-state-root-v3`), so a node home created under an earlier revision
 cannot be started with a newer image: start a fresh chain, or replay old
