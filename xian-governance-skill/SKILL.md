@@ -1,6 +1,6 @@
 ---
 name: xian-governance
-description: Work with Xian's current validator governance and operator lifecycle. Use when changing membership flows, delegation behavior, governance/state-patch actions, evidence handling, or the localnet protocol-safety harness.
+description: Work with Xian's current validator governance and operator lifecycle. Use when changing membership flows, delegation behavior, governance/state-patch actions, evidence handling, or native localnet governance validation.
 ---
 
 # Xian Governance Skill
@@ -35,48 +35,15 @@ Use this skill when work touches any of these areas:
 
 ## Operator Control Plane
 
-The current operator-facing workflow lives in `xian-cli`.
+Use `xian network localnet` for development and `xian node malachite prepare`
+for private deployments. Use the corresponding `xian-deploy` playbooks for
+remote status, health, and rolling operations. Follow the [node skill](../xian-node-skill/SKILL.md)
+and the [validator operations runbook](https://docs.xian.technology/node/validator-operations-runbook).
 
-Important commands include:
-
-- `xian network join`
-- `xian node start`
-- `xian node stop`
-- `xian node status`
-- `xian snapshot restore`
-- `xian recovery validate` / `xian recovery apply`
-- `xian doctor`
-
-Use `xian-cli` when the task is about what an operator should do. Do not send
-users to ad hoc container commands or Make targets if the CLI already owns that
-flow.
-
-For local source-tree work, keep uv explicit:
-
-```bash
-uv run --project /path/to/xian-cli xian node status <profile>
-uv run --project /path/to/xian-cli xian doctor <profile>
-```
-
-For installed operator flows, use the installed console command:
-
-```bash
-xian node status <profile>
-xian doctor <profile>
-```
-
-## Protocol Safety Validation Harness
-
-For live validator/delegation/governance validation, prefer the focused
-`xian-stack` harness instead of piecemeal manual testing:
-
-```bash
-make localnet-protocol-safety
-```
-
-This exercises a real 5-validator localnet whose genesis comes from the
-`local` contract bundle in `xian-configs`
-(`LOCALNET_PROTOCOL_SAFETY_GENESIS_NETWORK`).
+Check the rendered home, the node's `/ready` endpoint, and the trusted chain
+ID before sending operator transactions. Keep validator signing material and
+its durable journal together. For a stopped validator or a signer move,
+follow the [native recovery procedure](https://docs.xian.technology/node/recovery-plans#malachite-validator-signing-and-recovery).
 
 ## Contract Surface
 
@@ -105,55 +72,6 @@ caps) is set in genesis and is outside every contract's writable namespace.
 
 Governed fee-policy changes must preserve a valid canonical `__fee_policy` object. The experimental native XIAN payment pool is bound at genesis. A generic state patch cannot install it or revive the retired verifier.
 
-The backend command surface also exposes the same flow through
-`localnet-protocol-safety` with explicit flags such as:
-
-- `--seed`
-- `--nodes`
-- `--port-offset`
-- `--topology`
-- `--genesis-network`
-- `--log-level`
-- `--rpc-timeout-seconds`
-- `--bootstrap`
-- `--build`
-
-Prefer the Make target unless you specifically need backend-level overrides.
-The Make target already invokes the required uv-backed Python projects for the
-sibling workspace. `localnet-validator-governance` is retained only as a
-`scripts/backend.py` subcommand alias for older callers; there is no Make target
-with that name.
-
-## What The Harness Covers
-
-The protocol-safety runner is the default validation path when changing:
-
-- governance proposal and voting behavior
-- governance state-patch lifecycle
-- validator membership changes
-- self-bonding and delegation flows
-- unbond and claim timing
-- validator-set rebalance rules
-- leave/announce-leave behavior
-- jailing, slashing, and unjailing
-- real CometBFT `DUPLICATE_VOTE` evidence handling
-
-If your change affects these areas and you did not run the focused
-protocol-safety runner, your validation is probably incomplete.
-
-## Artifacts And Local Keys
-
-The local protocol-safety runner writes artifacts under:
-
-- `.artifacts/localnet-protocol-safety/<run-id>/`
-
-It also relies on localnet validator key material in:
-
-- `.localnet/network.json`
-
-Treat those keys as disposable dev material only. Do not document them or
-handle them like production credentials.
-
 ## Implementation Guidance
 
 - keep `xian-cli` as the operator-facing source of truth
@@ -181,56 +99,26 @@ handle them like production credentials.
   64 accounts, and `max_validators` accepts 1–64. An exited account must pay
   for a fresh registration before returning, even after lifting a downtime jail
 - newcomers add at most `max_new_power_bps` of the power per automatic
-  rebalance (`add_member` is not capped); FinalizeBlock runs the system
-  transaction `validators.record_liveness(absent)` from the decided last
-  commit and jails a validator after `downtime_jail_blocks` consecutive misses
-  (infraction `DOWNTIME`, `downtime_slash_bps`), never during a partition
-  (more than 1/3 of the power absent) and never the last one; the validator
-  lifts a downtime jail with `unjail()` after
-  `downtime_unjail_cooldown_hours`
-- a chain halted by offline power (1/3 or more) restarts from
-  `xian-export-state` + `xian-recovery-genesis --keep ...`, which skips the
-  halted height (see the operator runbook's Halt Recovery)
-- when changing operator lifecycle behavior, check that `xian node status`
-  still reports a coherent local/runtime/live picture
-- when changing governance state patches, validate approval, scheduling, and
-  activation, not just proposal creation
-- when changing evidence handling, test actual end-to-end consequence on
-  validator state
+  rebalance (`add_member` is not capped)
+- Malachite verifies included duplicate-vote evidence. Use operational
+  monitoring and governance for prolonged downtime on native chains.
+- when changing governance state patches, validate proposal approval,
+  scheduling, activation and the resulting state
+- when changing evidence handling, exercise the resulting validator state
 
 ## Validation
 
-Use the focused governance runner for governance-specific end-to-end changes:
+From `xian-stack`, run the full native five-validator suite for changes to
+validator membership, governance, and state patches:
 
 ```bash
-make localnet-protocol-safety
+make localnet-e2e LOCALNET_E2E_SUITE=full
 ```
 
-For broader stack changes that might affect validator behavior indirectly, run
-the full localnet harnesses as well:
+Run `make release-safety` for repository checks plus the native release suite.
+Review phase reports under `.artifacts/localnet-e2e/<run-id>/`. The generated
+network and its keys are disposable and must stay private. Use the exported
+public proof when sharing results.
 
-```bash
-make localnet-e2e
-make localnet-node-report
-```
-
-`localnet-e2e` writes artifacts under:
-
-- `.artifacts/localnet-e2e/<run-id>/`
-
-`localnet-protocol-safety` writes artifacts under:
-
-- `.artifacts/localnet-protocol-safety/<run-id>/`
-
-For operator lifecycle work, also check the CLI surface directly:
-
-```bash
-xian node status <profile>
-xian doctor <profile>
-```
-
-For release-grade stack validation, use:
-
-```bash
-make release-safety
-```
+Use the [historical CometBFT playbooks](https://github.com/xian-technology/xian-deploy/tree/main/playbooks/archive/cometbft)
+only for archived deployments that were provisioned with that engine.

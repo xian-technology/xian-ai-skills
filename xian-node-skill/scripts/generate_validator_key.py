@@ -1,13 +1,8 @@
 #!/usr/bin/env python3
-"""Generate current Xian validator key material.
+"""Generate key material for a historical CometBFT validator.
 
-Prefer the CLI in normal operator workflows:
-
-    xian keys validator generate --out-dir ./keys/validator-1
-
-This helper exists as a portable fallback for agent contexts where the CLI is
-not installed. It writes the same two-file shape expected by current
-`xian network join --validator-key-ref` and `xian node init` flows:
+For native deployments, use `xian-malachite keygen` and the node skill's
+preparation workflow. This helper writes the two historical CometBFT files:
 
 - priv_validator_key.json
 - validator_key_info.json
@@ -46,7 +41,7 @@ def _load_signing_key(private_key_hex: str | None):
 
 
 def build_validator_material(private_key_hex: str | None = None) -> dict:
-    """Build current validator metadata and CometBFT priv_validator_key JSON."""
+    """Build historical validator metadata and CometBFT priv_validator_key JSON."""
     signing_key = _load_signing_key(private_key_hex)
     public_key = signing_key.verify_key.encode()
     private_key_with_public = signing_key.encode() + public_key
@@ -92,7 +87,9 @@ def write_validator_files(out_dir: Path, payload: dict, *, force: bool) -> None:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Generate Xian validator keys", allow_abbrev=False)
+    parser = argparse.ArgumentParser(
+        description="Generate historical CometBFT validator keys", allow_abbrev=False
+    )
     parser.add_argument(
         "--private-key-file",
         type=Path,

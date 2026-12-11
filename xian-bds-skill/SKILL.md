@@ -12,7 +12,7 @@ replay, token inventory, DEX candles, and developer rewards. Indexed ABCI routes
 optional, read-only GraphQL API over that index. Consensus, transaction
 submission, and zk proof verification work without either service.
 
-1. Use CometBFT RPC for node status and direct ABCI state or contract reads for
+1. Use Malachite's Comet-compatible RPC for node status and direct ABCI state or contract reads for
    authoritative current values. A caught-up BDS index can still omit
    system-only state changes.
 2. For indexed ABCI, call `get_bds_status()` (`/bds_status`) on the target RPC.
@@ -111,20 +111,22 @@ Match the database, spool, snapshot, and RPC backfill source to the target
 chain and its execution policy. Pruned RPC history cannot fill missing block
 ranges. Use a compatible snapshot or a source with the required history.
 
-Run the snapshot commands from `xian-stack`. Import replaces the target BDS
-schema. Rehearse in an isolated instance and stop any BDS writer on the target
-database before importing. Keep Postgres and the trusted RPC source available
-for the restore.
+Run the snapshot commands from `xian-abci` and pass the native application
+home, which contains `config/xian.toml`, `config/genesis.json`, and `xian/`.
+Set `[bds].rpc_url` when the trusted node RPC uses a custom address. Import
+replaces the target BDS schema. Rehearse in an isolated instance and stop the
+target BDS writer before importing. Keep PostgreSQL and the trusted RPC source
+available for the restore.
 
 ```bash
-uv run python ./scripts/backend.py bds-snapshot-export
-uv run python ./scripts/backend.py bds-snapshot-import
+uv run xian-bds-snapshot --home "$NODE_HOME/app" export --output-path ./bds-snapshot.tar.gz
+uv run xian-bds-snapshot --home "$NODE_HOME/app" import --input-path ./bds-snapshot.tar.gz
 ```
 
-The default archive is `.cometbft/snapshots/xian-bds-snapshot.tar.gz`. After
-restoring, resume the writer and verify that indexed height advances and the
-spool drains. The archive restores indexed PostgreSQL data. Full node recovery
-also needs matching application and consensus stores.
+After restoring, resume the writer and verify that indexed height advances.
+The archive restores indexed PostgreSQL data. Full node recovery needs the
+native certified snapshot or replay procedure. See the [node snapshot and
+pruning guide](https://github.com/xian-technology/xian-abci/blob/main/docs/SNAPSHOTS_AND_PRUNING.md#bds-snapshots).
 
 ## Validation
 

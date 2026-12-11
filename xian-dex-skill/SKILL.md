@@ -417,7 +417,7 @@ For restart-safe consumers, store the last processed event's `id` (the SDK's
 poll. MCP `dex_list_events` returns the same cursor as `next_after_id`.
 
 For a bounded low-latency wait, `dex_wait_live_event(contract, event, ...)`
-subscribes directly to finalized CometBFT transaction events and does not need
+subscribes directly to finalized transaction events on Malachite's Comet-compatible RPC and does not need
 BDS. Start the wait before the transaction or external activity you expect to
 observe. It is intentionally non-durable: disconnects, process restarts, and
 events finalized before subscription can be missed, and it returns no replay
@@ -472,7 +472,7 @@ finalized.
 - Prefer a dedicated trading wallet with capped approvals.
 - Prefer helper flows for simple single-pair trades.
 - Re-check the confirmed receipt before treating a trade as successful.
-- Use direct CometBFT live events for speed and BDS/indexed reads for recovery;
+- Use direct node WebSocket events for speed and BDS/indexed reads for recovery;
   do not scrape the dashboard.
 - Use uv-managed Python commands for SDK-based bots and deployment scripts.
 

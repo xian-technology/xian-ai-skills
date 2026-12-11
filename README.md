@@ -8,8 +8,10 @@ the agent works from current Xian workflows instead of stale
 repo-era guidance.
 
 The repo contains skill documentation and small operator helper scripts.
-The validator-key helper creates private output files with mode `0600` on
-POSIX systems and refuses symlink destinations, including with `--force`.
+Use the native node's `xian-malachite keygen` for Malachite deployments.
+The historical CometBFT validator-key helper creates private output files
+with mode `0600` on POSIX systems and refuses symlink destinations,
+including with `--force`.
 To reuse a seed, pass `--private-key-file /path/to/private-seed.txt`; keep that
 file private. The seed itself must not be placed in command-line arguments.
 
@@ -73,13 +75,13 @@ to.
 | Skill                                                       | Use it for                                                                                                                                  |
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | [`xian-sdk-skill`](./xian-sdk-skill/)                       | Build applications on Xian with the current Python SDK (`xian-tech-py`): helper clients, tx submission, chi estimation, source deploy, indexed reads. |
-| [`xian-node-skill`](./xian-node-skill/)                     | Operate Xian nodes with the current CLI (`xian-tech-cli`) and stack model: create or join manifest-backed networks, run validators / BDS nodes, respect the genesis fee and execution policies, attach optional dashboard, monitoring, and automation layers. |
+| [`xian-node-skill`](./xian-node-skill/)                     | Run native Malachite localnets, prepare and deploy validators and replicas, and verify readiness and recovery. |
 | [`xian-dex-skill`](./xian-dex-skill/)                       | Work with the current Xian DEX: quote through `con_dex`, single-pair flows via `con_dex_helper`, LP-token-backed liquidity, indexed event reads. |
 | [`xian-bds-skill`](./xian-bds-skill/)                       | Check BDS and PostGraphile availability, query indexed history and DEX markets, and recover the index. |
 | [`xian-wallet-skill`](./xian-wallet-skill/)                 | Work with current browser and mobile wallets: provider approvals, wallet-owned swaps, activity, WalletConnect, network settings, and private payments. |
 | [`xian-wallet-cli-skill`](./xian-wallet-cli-skill/) | Use the terminal wallet, route exact approvals, enforce agent grants, and recover receipts. |
 | [`xian-contract-skill`](./xian-contract-skill/)             | Write valid Xian smart contracts from a product spec: restricted contract source, storage/events/time/numeric patterns, local tests, and source deploy snippets. |
-| [`xian-governance-skill`](./xian-governance-skill/)         | Work with current validator governance and operator lifecycle: membership, delegation, state-patch, evidence, slashing, and protocol-safety validation. |
+| [`xian-governance-skill`](./xian-governance-skill/)         | Work with validator membership, delegation, state patches, evidence, and native governance validation. |
 | [`xian-release-skill`](./xian-release-skill/)               | Prepare, validate, publish, verify and recover Xian releases with immutable source pins, dependency updates and image-build handoffs. |
 
 ## Skill Layout
