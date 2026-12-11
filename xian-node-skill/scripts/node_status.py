@@ -11,11 +11,15 @@ from urllib.request import urlopen
 def get_status(rpc_url: str) -> dict:
     """Fetch node status from RPC endpoint."""
     try:
-        with urlopen(f"{rpc_url}/status", timeout=5) as resp:
-            return json.load(resp)["result"]
-    except URLError as e:
-        print(f"Error connecting to {rpc_url}: {e}")
-        sys.exit(1)
+        with urlopen(f"{rpc_url.rstrip('/')}/status", timeout=5) as resp:
+            reply = json.load(resp)
+        status = reply.get("result") if isinstance(reply, dict) else None
+        if not isinstance(status, dict):
+            raise ValueError("RPC response has no status object")
+        return status
+    except (OSError, ValueError) as error:
+        print(f"Could not read node status from {rpc_url}: {error}", file=sys.stderr)
+        raise SystemExit(1) from None
 
 
 def format_height(height: int) -> str:
@@ -52,13 +56,13 @@ def main():
     print(f"Node:     {node_info['moniker']} ({node_info['id'][:8]}...)")
     print(f"Network:  {node_info['network']}")
     print(f"Height:   {format_height(current)}")
-    print(f"Syncing:  {'Yes' if catching_up else 'No (fully synced)'}")
+    print(f"Syncing:  {'Yes' if catching_up else 'No'}")
     print(f"Time:     {sync_info['latest_block_time']}")
 
     if catching_up:
         # Try to get peer info for max height estimation
         try:
-            with urlopen(f"{args.rpc}/net_info", timeout=5) as resp:
+            with urlopen(f"{args.rpc.rstrip('/')}/net_info", timeout=5) as resp:
                 net = json.load(resp)["result"]
                 peers = int(net["n_peers"])
                 print(f"Peers:    {peers}")

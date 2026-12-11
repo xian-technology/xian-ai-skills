@@ -68,10 +68,10 @@ event sources, commit the returned cursor only when `complete` is true.
 
 ## Optional PostGraphile Endpoint
 
-Use `xian node endpoints <profile>` for a managed node or get the query URL
-from its operator. The stack defaults to `http://127.0.0.1:5000/graphql`
-when the sidecar is running. `/graphiql` is the browser UI. Publishing the
-endpoint is an operator choice made with `--public-query`.
+Get the GraphQL URL from the operator of the indexed database. Native localnet
+RPC and the Malachite deployment role do not provision PostGraphile. The
+optional Stack PostGraphile service uses `http://127.0.0.1:5000/graphql`
+when configured locally. `/graphiql` is its browser UI.
 
 Set `XIAN_GRAPHQL` for the MCP server or pass the query URL to the Python SDK:
 
