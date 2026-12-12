@@ -1,44 +1,51 @@
 ---
 name: xian-governance
-description: Work with Xian's current validator governance and operator lifecycle. Use when changing membership flows, delegation behavior, governance/state-patch actions, evidence handling, or native localnet governance validation.
+description: Diagnose Xian validator membership, bonding, delegation, penalties, weighted votes and state patches. Use for on-chain policy, proposal lifecycle and governance localnet tests.
 ---
 
-# Xian Governance Skill
+# Xian governance
 
-Use this skill for the current Xian validator-governance and operator surface.
+## Identify the decision
 
-## Core Split
+Read the selected chain’s policy and contract state before suggesting a vote.
+Use `xian-configs/contracts/` for the reference system contracts, `xian-cli`
+for operator commands and `xian-stack` for localnet tests. Keep diagnosis
+read-only unless the user authorized a specific action. A proposal records
+the proposer’s yes vote and can finalize immediately.
 
-Treat governance work as a split responsibility:
+| Decision | Vote | Evidence |
+| --- | --- | --- |
+| Membership, policy, rewards | `validators.vote(proposal_id, vote)` with `"yes"` or `"no"` | `get_vote`, `get_vote_voter_snapshot`, resulting policy or active set |
+| Contract call or patch | `governance.vote(proposal_id, support)` with a boolean | `get_proposal`, then target state or `get_patch(patch_id)` |
 
-- `xian-cli` is the human-facing operator control plane
-- `xian-stack` is the runtime/backend and localnet harness layer
-- on-chain validator/governance contracts define the actual policy and state
+Keep the contract name with each proposal ID. Read the stored weight snapshot,
+thresholds, expiry and status. Recomputing from today’s validator count can
+give a different result. A governed call executes on approval. For a patch,
+check the bundle hash, activation height and applicable delay before voting.
+Verify scheduling and read the changed state after the activation block.
 
-Do not collapse these into one concern when diagnosing issues. A broken operator
-flow, a broken backend harness, and a broken contract policy are different
-problems.
+## Diagnose an inactive validator
 
-## When To Use This Skill
-
-Use this skill when work touches any of these areas:
-
-- validator membership add/remove/re-register flows
-- delegation, undelegation, unbonding, and claim behavior
-- governance proposal and voting lifecycle
-- governance state-patch approval, scheduling, and activation
-- `auto_top_n` or validator selection policy
-- hybrid approval gating
-- jailing, unjailing, slashing, or evidence submission
-- localnet governance validation in `xian-stack`
-- operator lifecycle UX in `xian-cli`
+1. Check `get_validator(account)`, `get_policy_config()` and `get_active_validators()`.
+   Match the registered consensus key to the synchronized signer. ML-DSA-65
+   registration binds a dedicated key with proof of possession to the staking
+   account. A replacement key requires a successor member.
+2. Check both bond minimums, jail status and selection mode. In `manual`,
+   `add_member` activates an eligible candidate. In `hybrid` it grants eligibility
+   for selection. In `auto_top_n` no such vote is available. For ranked
+   selection inspect activation delay, total bond, available seats, churn
+   and newcomer power limits. Verify the resulting consensus set.
+3. For blocked stake changes or claims, check `pending_slash_count` and
+   `validator_penalties.get_pending_slash_job(job_id)`. For an unbond,
+   inspect `get_pending_unbond(unbond_id)` before claiming.
+4. Check whether more than two thirds of voting power can still commit.
+   If quorum is lost, governance cannot execute a recovery vote.
 
 ## Operator Control Plane
 
 Use `xian network localnet` for development and `xian node malachite prepare`
 for private deployments. Use the corresponding `xian-deploy` playbooks for
-remote status, health, and rolling operations. Follow the [node skill](../xian-node-skill/SKILL.md)
-and the [validator operations runbook](https://docs.xian.technology/node/validator-operations-runbook).
+remote status, health, and rolling operations. Follow the [validator operations runbook](https://docs.xian.technology/node/validator-operations-runbook).
 
 Check the rendered home, the node's `/ready` endpoint, and the trusted chain
 ID before sending operator transactions. Keep validator signing material and
@@ -92,14 +99,13 @@ Governed fee-policy changes must preserve a valid canonical `__fee_policy` objec
   `validators`) and `reward_per_share`; delegators are paid by
   `claim_rewards` or on any delegation change. Delegations are pool shares
   (a slash lowers the pool), and a validator exit leaves them in place
-- the minimum self/total bond gates `add_member` in every selection mode, and
-  `max_active_set_churn` caps all newcomers per rebalance (filling empty seats
-  included); mainnet starts in `manual` mode
+- `max_active_set_churn` caps newcomers per rebalance including empty seats.
+  The draft mainnet rehearsal starts in `manual` mode
 - active validators and registered candidates share a fixed pool of at most
   64 accounts, and `max_validators` accepts 1–64. An exited account must pay
   for a fresh registration before returning, even after lifting a downtime jail
-- newcomers add at most `max_new_power_bps` of the power per automatic
-  rebalance (`add_member` is not capped)
+- newcomers add at most `max_new_power_bps` of the power per selection
+  epoch in automatic selection. Manual activation bypasses that budget
 - Malachite verifies included duplicate-vote evidence. Use operational
   monitoring and governance for prolonged downtime on native chains.
 - when changing governance state patches, validate proposal approval,

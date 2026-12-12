@@ -1,13 +1,14 @@
 ---
 name: xian-wallet-cli
-description: Operate Xian's terminal wallet for a user. Use for accounts, balances, token or NFT sends, contract calls, wallet approvals through messaging, scoped agent grants, transaction recovery, swaps, and x402 payments.
+description: Use the xian-wallet terminal CLI for balances, transfer or contract proposals, owner approvals, scoped grants, receipt recovery, DEX, NFT, private XIAN and x402 operations.
 ---
 
 # Xian Wallet CLI
 
 Install the `xian-wallet` executable with `uv tool install xian-tech-wallet-cli`.
-From a source checkout, run `uv run xian-wallet`. For browser or mobile
-wallet implementation, use the Xian Wallet skill.
+In the source checkout use `uv sync --locked` and `uv run --locked xian-wallet`.
+For a balance or fee question, stop after the read or preview. Preparing,
+requesting approval, signing and broadcasting are distinct actions.
 
 ## Pick the account and network
 
@@ -25,19 +26,32 @@ wallet implementation, use the Xian Wallet skill.
   owner or trusted signer. A watch-only account records a public address
   for role separation.
 
-Wallet CLI 0.3 includes hybrid signing. In the candidate checkout, use
-`uv sync --locked` and `uv run --locked xian-wallet`. For registered hybrid
-senders, the owner approves with `--active-backup` and a current `--authority` obtained independently from the
-owner's verifying node. Refresh that public record after rotation. The agent
+## Choose the signer
+
+For registered hybrid senders, use the owner’s local approval path. The
+owner obtains a fresh public record via `account export-authority ADDRESS
+--out authority.json` on an independent verifying node and reviews locally.
+
+```sh
+xian-wallet approve proposal.json --active-backup active.json \
+  --authority authority.json --out approval.json
+```
+
+Return only the signed approval to the agent. Refresh that public record after rotation. The agent
 may prepare and submit a reviewed transfer and relay an exact signed rotation or
 recovery with `account submit-transition`. The owner generates its fresh keys
 offline with `account change-keys`, approves rotation or recovery with the
 current recovery credential or master, and confirms the committed record.
 Save and verify the encrypted replacement master. Keep the master, active backup and
-password on the owner's machines. Grant and message-signing flows require
-their own supported authority model.
+password on the owner's machines. Agent grants, message signing and external
+permits use classical credentials. Never downgrade a hybrid sender to make
+those workflows work.
 
 ## Request a specific approval
+
+Use a private working directory and fresh output paths. Treat approval files
+and signer responses as relayable. Keep them out of logs and chat. Apply the
+same global profile and home options to all examples below.
 
 1. Prepare using the intended sender, recipient, asset, and exact amount.
 
@@ -50,7 +64,8 @@ their own supported authority model.
    `prepare-call --from SENDER --contract CONTRACT --function METHOD
    --args ARGS.json --out proposal.json`. Fractional arguments use
    `{"__fixed__":"1.25"}`. Use an exact recipient address in the review.
-2. Use the user-configured signer to request approval. It can route requests
+2. For hybrid accounts use the local approval above. For an eligible classical
+   account, use the configured signer to request approval. It can route requests
    to its Textual inbox or the configured Telegram user.
 
    ```sh
@@ -60,8 +75,10 @@ their own supported authority model.
      --token-file request.token --out approval.json
    ```
 
-   Poll until `approved`, `declined`, or expiry. Start with the
-   `proposal_id` from `prepare` and preserve the exact proposal. If relaying
+   Read `data.proposal_id` from the `prepare` result. While `data.status` is
+   `awaiting_approval`, fetch at a bounded interval until expiry. A successful
+   fetch alone does not mean approval. Continue only on `approved` with the
+   matching signed file. Stop on decline or expiry. If relaying
    a review yourself, include the full proposal ID, sender, recipient, chain ID
    and first block hash, asset and amount, chi ceiling, expiry, and exact
    contract arguments. Use only the user's authorized messaging channel.
@@ -73,7 +90,8 @@ their own supported authority model.
    grant.token --out approval.json`. Use it only within the grant's selected
    account, network, token, recipient, amount and chi budgets. If the
    grant does not authorize the transfer, use the owner's normal approval
-   workflow. If the owner declines, stop the request.
+   workflow. A grant spends its budget at signing, even if submission fails.
+   Revocation stops future signing. Existing signatures remain relayable.
 
 ## Submit and recover
 
@@ -82,18 +100,25 @@ xian-wallet --json submit proposal.json --approval approval.json
 xian-wallet --json receipt "$TX_HASH"
 ```
 
-Use the same network identity as preparation. `completed` is finalized
-success and `failed` is finalized execution failure. If submission is
-interrupted or pending, recover by `tx_hash` from the approval and retry
-with the same files while the proposal is valid. A replacement requires an
+Check the `xian-wallet-cli/v1` envelope and `data.status` for submit and receipt.
+Use the same network identity as preparation.
+
+| Exit | Interpretation and next step |
+| --- | --- |
+| 0 | `completed` confirms execution. For other commands, interpret their own response. |
+| 1 | Distinguish `rejected` at admission from finalized `failed` or a verification error. Inspect the reason. |
+| 2 | Inspect the command, file, approval or RPC error. If broadcast was possible, check the hash. |
+| 3 | `pending` or unknown. Track the existing hash. |
+
+After interruption, recover by `tx_hash` from the approval. If authorized to
+retry, reuse the exact same files while the proposal is valid. A replacement requires an
 explicit owner decision because both already-signed transactions may still
 be relayable. An expired proposal can still be tracked by hash. Never
 interpret a signing approval as a successful transaction.
 
-For private XIAN, the owner can review the invoice, decimal amount and local fee
-ceiling with `--review-only`. Read the current paid transaction limit from the selected validating node before
-creating a record or signing a pool call. If the wallet reports a lower cap,
-return to the owner for a revised budget. Creating a native record authorizes that movement.
-Keep the relayable file on the owner’s machine for local fee approval and submission. The fee payer remains public. For deposit, payment, withdrawal and
-encrypted recovery, as well as swaps, NFTs, x402 and WalletConnect, read
-[Advanced wallet workflows](references/advanced.md).
+## Specialized operations
+
+Read [Advanced wallet workflows](references/advanced.md) for private XIAN,
+DEX, NFTs, x402 and WalletConnect. Private payments require owner-local
+review. Use `--review-only` for a preview. Creating a native record already
+authorizes movement. Keep it on the owner’s machine through submission.

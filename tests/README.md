@@ -1,4 +1,8 @@
-# Helper script tests
+# Skill and helper tests
+
+Run `uv run --script tests/check_skills.py` for the standalone package checks.
+The script declares its YAML and Markdown parsers inline. It compiles Python
+examples without executing them.
 
 Run `python3 -m unittest discover -s tests` from the repository root.
 

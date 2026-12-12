@@ -43,9 +43,12 @@ cp -r xian-governance-skill /path/to/agent/skills/
 cp -r xian-release-skill    /path/to/agent/skills/
 ```
 
-Each skill's `SKILL.md` is the entrypoint the agent reads. The
-`references/` subfolder contains supporting material the skill points
-to.
+Each skill's `SKILL.md` is the entrypoint the agent reads. Follow links into `references/` as needed. Each folder works independently.
+
+Choose by the work the agent should perform. For example, use the DEX skill
+for a swap quote, the wallet CLI skill for a terminal approval, and the wallet
+skill for an extension or mobile review screen. Use the SDK for a Python
+integration and the contract skill for code that executes on chain.
 
 ## Principles
 
@@ -86,7 +89,7 @@ to.
 
 ## Skill Layout
 
-Each skill folder contains:
+Each skill folder has an entrypoint and may include supporting files.
 
 - `SKILL.md` — the canonical entrypoint the agent reads.
 - `references/` — supporting docs, snippets, and pointers to external
@@ -94,12 +97,18 @@ Each skill folder contains:
 
 ## Validation
 
-Skills are content. The validation gate is a careful re-read against
-current behavior in the upstream repos when something changes there.
-When a skill diverges from the current Xian stack, update it in the
-same change set.
+Run the same checks as CI from this directory.
 
-Validate the operator helper scripts with `python3 -m unittest discover -s tests`.
+```bash
+uv run --script tests/check_skills.py
+python3 -m unittest discover -s tests
+```
+
+The first command checks discovery metadata, catalog coverage, links within
+each standalone folder and Python example syntax. The second exercises the
+operator helpers. Verify changed workflows against the owning repositories.
+A syntax check cannot confirm an SDK signature, contract admission or a
+successful transaction.
 
 ## Resources
 

@@ -22,11 +22,19 @@
   Recover from an uncertain HTTP response using the same signed payment ID.
   Approval grants for token transfers do not cover x402 permits.
 
-## Dapps and private XIAN
+## Dapps
 
 - The owner pairs with `walletconnect pair --account ACCOUNT --network PROFILE`
   and reviews each write request in the terminal. The service requires the
   optional installed transport and the owner's configured Reown project ID.
+
+## Private XIAN
+
+Check the selected validating node’s current per-transaction limit before
+preparing and again before signing. If the cap is lower, have the owner review
+a revised budget. Half of unused chi is charged on paid transactions, rounded
+down. Expiry of the outer approval cannot revoke a copied native record.
+
 - For private XIAN, use the owner's local engine and trusted validating node.
   The owner can open `ui` → **Private XIAN**, or run `private create --out WALLET`.
   Preserve the encrypted wallet with `account backup --private-wallet WALLET
@@ -38,7 +46,8 @@
   --amount XIAN --chi-limit LIMIT --review-only`. This creates no record. These commands accept decimal XIAN with up to
   eight decimal places. With `--invoice-fingerprint HEX` the local wallet
   checks the exact file against the supplied SHA-256 digest.
-- `private deposit WALLET --from PAYER --amount XIAN --out PLAN` prepares
+- `private deposit WALLET --from PAYER --amount XIAN --chi-limit LIMIT
+  --out PLAN` prepares
   either an exact public allowance or the deposit. Read the operation, obtain
   approval and confirm its committed receipt. If it was the allowance,
   repeat with a fresh output file for the deposit. A withdrawal uses

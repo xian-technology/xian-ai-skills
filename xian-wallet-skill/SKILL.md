@@ -1,29 +1,32 @@
 ---
 name: xian-wallet
-description: Work with Xian's current browser and mobile wallets. Use when implementing wallet UX, provider approvals, network settings, watched assets, contract-call flows, or private payment recovery.
+description: Implement or debug Xian browser extension and React Native wallet features, including window.xian, WalletConnect, approvals, hybrid account recovery, private payments and transaction review.
 ---
 
-# Xian Wallet Skill
+# Xian browser and mobile wallets
 
-Use this skill for the browser and mobile wallets. For localnet terminal
-transfers and headless submission after user approval, use the
-[Xian Wallet CLI skill](../xian-wallet-cli-skill/SKILL.md).
+For a terminal transfer or an agent grant, use `xian-wallet` and its
+[operator guide](https://github.com/xian-technology/xian-wallet-cli/blob/main/docs/WALLET.md).
 
-## Current Wallet Surface
+## Locate the change
 
-This skill covers two wallet surfaces:
+- `xian-wallet-browser` uses a Manifest V3 extension. Put custody, durable
+  requests and permission policy in `packages/wallet-core`. Keep the bridge,
+  background worker and review pages in `apps/wallet-extension`.
+- `xian-wallet-mobile` uses React Native. Trace a screen through the wallet
+  controller and secure storage. Compare the browser recovery behavior.
+- Both consume `@xian-tech/client` from `xian-js` for signing and RPC.
+  Keep amounts, chain identity and signed bytes consistent across clients.
 
-- browser wallet: `xian-wallet-browser`
-  - Manifest V3 extension
-  - injected `window.xian` provider
-  - `@xian-tech/wallet-core` reusable controller and custody logic
-- mobile wallet: `xian-wallet-mobile`
-  - React Native app
-  - mobile-specific controller with storage semantics kept close to
-    `wallet-core`
+## Accounts and recovery
 
-Treat them as sibling products with aligned wallet semantics, not as unrelated
-implementations.
+Check the selected chain’s account policy before choosing a signing path.
+On strict networks, create or restore and activate a hybrid account before
+presenting its ordinary Receive QR. Use the draft address only for registration
+prefunding. Have the owner save and reopen the encrypted master before
+submission, then verify the committed account and activate it. Keep the master
+offline. An active credential can spend. Rotation and recovery require the
+current recovery credential. Keep these controls inside trusted wallet UI.
 
 Mnemonic accounts share the same indexed derivation with Python's
 `Wallet.from_mnemonic(phrase, account_index=n)` and
@@ -32,28 +35,22 @@ produce the same Xian address across all surfaces; preserve this parity when
 changing import or recovery flows. MCP HD-wallet tools accept `account_index`
 and default to `0`.
 
-## What They Already Do
+## Review and finality
 
-Current wallet capabilities include:
-
-- wallet creation and import
-- encrypted local seed/private-key storage
-- network preset management with active RPC and dashboard URLs
-- watched assets with configurable decimals
-- direct token sends
-- in-wallet DEX swap / trade flows
-- advanced contract-call flows
-- indexed activity/history reads with local fallback behavior
-- MatRiCT private payment profiles and recovery from the committed pool ledger
-- lock/unlock flows and encrypted backup export/import
-- WalletConnect dapp sessions on mobile
-
-Deeper portfolio analytics can still be product work, but do not describe the
-current wallets as lacking activity/history altogether.
+Bind a review to the origin or session, account, network and exact payload.
+Show recipient, contract, function, arguments, fee cap and any separate
+allowance. Invalidate stale reviews on account or network changes. Test
+cancellation, a switch while waiting and duplicate submissions. Distinguish
+signing from broadcasting. On a lost response keep the hash, reconcile the
+original receipt and respect SDK nonce quarantine. Only a successful receipt
+confirms execution. Label local activity separately from indexed history.
 
 ## Browser Wallet Model
 
-The browser wallet is provider-first:
+The worker uses the browser-supplied frame origin. Reject opaque origins.
+Content scripts carry provider requests and status polling. Only packaged
+popup and approval pages can issue management or approval commands. Test
+worker suspension between request and decision, including origin binding.
 
 - dapps talk to `window.xian`
 - the background worker holds custody
@@ -77,7 +74,11 @@ approval summary/warning logic.
 
 ## Mobile Wallet Model
 
-The mobile wallet is app-first:
+Grant only required Xian methods and events on the active chain. Check the
+live WalletConnect session, method, chain and account on every request.
+Test revoked sessions and optional scopes. Keep external message signatures
+bound to the chain and account. Share the SDK nonce owner across screens and
+WalletConnect for the same network configuration.
 
 - direct send flow for token `transfer`
 - trade flow for wallet-owned DEX swaps
@@ -87,26 +88,9 @@ The mobile wallet is app-first:
 - WalletConnect sessions for dapp-originated requests
 - encrypted backup import/export and lock/unlock behavior
 
-If a feature needs arbitrary contract execution, the current product answer is
-the advanced transaction flow, not a new one-off screen by default.
-
-## Token Factory And Other Contract Actions
-
-There is no dedicated token-factory UI today.
-
-Use the generic contract-call path instead:
-
-- mobile: Advanced Transaction screen
-- browser: provider `xian_sendCall` / wallet approval flow
-
-That is the current place for:
-
-- token factory calls
-- governance calls
-- admin/operator flows
-- any other contract interaction that is not yet a first-class wallet action
-
-Do not pretend the wallet has a dedicated factory workflow if it does not.
+For generic token factory, governance or admin calls, use Advanced Transaction
+on mobile or `xian_sendCall` through the browser approval flow. Give a flow
+its own screen when it requires specialized validation, recovery or custody.
 
 ## Amounts And Decimals
 
@@ -148,33 +132,6 @@ On an experimental network with the native XIAN pool enabled, confirm the operat
 Manage private XIAN in extension settings or from the mobile home screen. Funding requires separate approval of an exact public allowance and a deposit, each with a successful receipt. A public allowance or revocation can be estimated with the validating node when the user explicitly selects that option. Deposits, payments and withdrawals use local chi budgets. Keep their prepared records on the device until the owner confirms the operation, amount, destination, chain, public fee payer and cap. A withdrawal makes its amount and destination public.
 
 Keep the encrypted private wallet backup, its password and the original network profile. On recovery, scan committed deliveries and spent serials using the selected validator, then check the finalized private balance. Resume an interrupted submission using the saved signed transaction and its receipt hash. Public fee-payer custody is separate.
-
-## When To Add A First-Class Wallet Flow
-
-Add a dedicated wallet screen or action only when at least one of these is
-true:
-
-- the flow is common enough that generic contract-call UX is no longer good
-  enough
-- the flow needs special validation or summaries to avoid user mistakes
-- the flow depends on wallet-managed secrets or recovery state
-
-Otherwise prefer:
-
-- advanced transaction flow
-- provider request approvals
-- watched-asset metadata updates
-
-## Implementation Guidance
-
-- keep browser and mobile backup/snapshot semantics aligned
-- keep network preset semantics aligned
-- prefer adding reusable logic in `wallet-core` or a wallet controller layer
-  before duplicating UI-specific logic
-- when changing approval semantics, review the structured approval copy and
-  warnings, not just the request transport
-- when changing privacy flows, review snapshot export/import and stale-history
-  checks at the same time
 
 ## Validation
 

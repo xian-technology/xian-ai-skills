@@ -11,3 +11,7 @@
 - After updating the graph, check cross-repo impact before finishing: use `graphify affected`, inspect returned source locations, and search affected sibling repos. A missing edge or truncated result does not prove there are no other consumers.
 - If graphify or dependency analysis shows affected sibling repos, update those repos in the same change when the impact is real and the fix is in scope.
 - Treat `graphify-out/` as a generated local artifact. Do not commit it.
+
+## Validation
+- Run `uv run --script tests/check_skills.py` and `python3 -m unittest discover -s tests` from the repo root.
+- Check examples against the owning repo's current commands, signatures and return values. Exercise changed contract examples with the matching local V2 runtime in temporary storage. Keep validation offline from live signing, broadcasting and publication.
