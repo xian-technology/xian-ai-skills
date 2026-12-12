@@ -1,34 +1,43 @@
 ---
 name: xian-release-skill
-description: Plan, publish, verify, and recover coordinated Xian package and container releases across sibling repos, including dependency pins and immutable release sources.
+description: Plan, validate, publish or recover Xian PyPI, npm, GitHub and container releases across sibling repositories. Use for tag selection, dependency pins, partial publication and image handoff.
 ---
 
 # Xian Release Skill
 
 Start with `xian-meta/docs/WORKSPACE.md`, `workspace-repos.json`,
 `docs/REPO_CONVENTIONS.md`, and `docs/CHANGE_WORKFLOW.md`, then each edited
-repo's `AGENTS.md` and `README.md`. This is a sibling-repo workspace, not a
-monorepo. Keep local defaults and draft network status intact. `xian-intentkit`
-is an exempt upstream fork; include it only for explicitly requested fork work.
-A request to plan or assess releases does not authorize publishing them.
+repo's `AGENTS.md` and `README.md`. Work in each sibling checkout separately.
+Keep local defaults and draft network status intact. Include the exempt
+`xian-intentkit` fork only for explicitly requested fork work.
 
 ## Discover and freeze the train
 
-Use stable versions unless the user requests a prerelease. From `xian-stack`:
+For an assessment, report proposed versions, source SHAs, dependencies,
+destinations and blockers. Stop before changing metadata, pushing tags or
+dispatching workflows. From `xian-stack`, inspect the local inputs first.
 
 ```bash
-python3 scripts/release_orchestrator.py plan
+python3 scripts/release_orchestrator.py plan --no-fetch
+python3 scripts/release_manifest.py --manifest release-manifest.json validate
 ```
+
+Label a local plan as provisional. Plain `plan` fetches origin and tags
+across the configured repos. Refresh before publishing. The default stable
+plan can promote prereleases. Put global options before the subcommand,
+for example `python3 scripts/release_orchestrator.py --skip-unit xian-stack
+plan --no-fetch`. The selection excludes only the named units. Skipping a
+provider can also change the dependent plans. Recheck the entire result.
 
 The orchestrator models the shared contracting packages, SDKs, ABCI, CLI,
 linter, browser wallet and stack. Inspect other repos' actual workflows as
-well: mobile wallet, contracting hub, DEX, DEX automation and MCP server have
-independent release flows. Do not infer release support from a version field
-or invent a publishing destination. Private packages and source-only crates
+well. The terminal and mobile wallets, contracting hub, DEX, DEX automation,
+MCP server and WebAssembly VM have independent release paths. Confirm
+publishing destinations in each workflow. Private packages and source-only crates
 may deliberately have no registry release.
 
 Record the intended units, versions, immutable source SHAs, dependency edges,
-tag names and publishing destinations in a repo-local release ledger. Track
+tag names and publishing destinations in the release record. Track
 per-destination completion and workflow URLs there as work proceeds. This lets
 a resumed run distinguish planned, tagged, published and failed units without
 creating another version for work already released.
@@ -77,8 +86,8 @@ commit that `apply` would create afterward.
 Inspect checks when needed:
 
 ```bash
-gh api "repos/xian-technology/<repo>/commits/<sha>/check-runs?per_page=100"
-gh run list --repo xian-technology/<repo> --limit 10
+gh api --paginate "repos/xian-technology/$REPO/commits/$SHA/check-runs?per_page=100"
+gh run list --repo "xian-technology/$REPO" --commit "$SHA" --limit 30
 ```
 
 Do not move an existing release tag to repair CI. Fix the relevant cause and
@@ -96,11 +105,26 @@ Python wheel publication fails.
 | Repo or unit | Publishing surface |
 | --- | --- |
 | Contracting accounts/runtime-types/compiler-core/VM/root | Separate PyPI packages and tag prefixes; compiler also publishes npm |
+| Contracting WebAssembly VM | `vm-wasm-v<VERSION>` publishes `@xian-tech/vm` to npm separately |
+| Terminal wallet | `xian-wallet-cli` uses `v<VERSION>` for `xian-tech-wallet-cli` on PyPI |
 | Python SDK, ABCI, CLI, linter | PyPI and GitHub releases |
 | JS SDK | Coordinated `@xian-tech/*` npm packages and GitHub release |
 | Browser wallet | `@xian-tech/wallet-core` npm package and extension assets |
 | Mobile, contracting hub, DEX, automation, MCP server | Their existing GitHub release assets; inspect workflows for precise formats |
 | Stack | Container images and release evidence; run last |
+
+For the WebAssembly VM, verify a published, non-draft `vm-core-v<VERSION>`
+GitHub release first. Its package sources must agree with the WASM source
+except for the npm subtree and Markdown. From `xian-contracting` with
+`VERSION` set to the bare package version and `SHA` to the proposed commit,
+reproduce the release workflow's comparison.
+
+```bash
+git diff --exit-code "vm-core-v$VERSION" "$SHA" -- packages ':!packages/xian-vm-core/npm' ':!**/*.md'
+```
+
+Check whether a native VM bump suggested by the planner comes solely from
+the npm subtree. Resolve that scope before tagging either unit.
 
 Consumers may be prepared and tested against sibling sources while providers
 build. Publish them only after the provider versions required by their supported
@@ -111,8 +135,7 @@ install paths are available. Recheck any standalone install path after publicati
 - Update direct requirements when the new provider is required, and regenerate
   locks for changed sibling metadata. Check other affected repos even when they
   do not publish; stale local-package versions break locked installs there too.
-- Keep published extras split correctly, such as SDK compile/eth/hd and runtime
-  native runtime extras. Do not let a sibling checkout hide a missing registry dependency.
+- Check the SDK’s compile, eth, hd and hybrid extras independently. Do not let a sibling checkout hide a missing registry dependency.
 - Resolve release manifests and workflow checkouts to immutable **released
   source** commits. A later infrastructure-only fix on `main` need not change
   the source used for an existing tag. Do not blindly replace pins with latest
@@ -135,8 +158,14 @@ sibling or temporary source overrides, including the relevant extras. Report
 partial publication precisely rather than calling the whole release complete.
 
 Resolve the stack's final source manifest, validate its exact tag commit, and
-trigger its image release last. When the user asks for a build-only handoff,
-look up the new workflow URL once, give it to them, and do not poll/watch its
+trigger its image release last. For a completed release, verify the signed
+`release-manifest.json` against the approved Malachite recipe. Match
+`image-release.json` to the published repository, digest and platform
+digests. Verify the image signature and asset Sigstore bundles against
+the trusted workflow identity and issuer. Check reproducibility and the
+GitHub release separately from image publication.
+
+When the user asks for a build-only handoff, look up the new workflow URL once, give it to them, and do not poll/watch its
 jobs. Do not invent an image digest before publication. Record the pending
 handoff and any investigation checkpoint needed for later work; see
 [recovery and handoff](references/recovery-and-handoff.md).

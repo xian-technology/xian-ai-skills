@@ -10,8 +10,7 @@ Inspect the failing job and its first actionable error before retrying. A
 cancelled runner job with no steps can indicate an unavailable platform rather
 than a source failure. Verify platform support and architecture using current
 [GitHub runner images documentation](https://github.com/actions/runner-images).
-For example, GitHub retired `macos-14` on 2026-11-02; changing ordinary main CI
-would not fix a separate release matrix still using that label.
+Review the release matrix separately from ordinary main CI.
 
 Check each destination independently. A dual Python/npm package can have its
 npm release published even when Python wheel collection failed. Record that
@@ -28,14 +27,8 @@ fix, prepare and validate a new version instead.
 
 For an infrastructure-only failure, prefer a documented backfill that runs the
 repaired workflow against the original tag. `xian-contracting` and `xian-abci`
-support this pattern. For example:
-
-```bash
-gh workflow run release.yml --repo xian-technology/xian-contracting \
-  --ref main -f release_tag=compiler-core-v0.2.1
-```
-
-Use the actual pending tag, not the example version. Confirm that the workflow:
+support this pattern. Before dispatch, verify that the pending tag resolves to the recorded source
+commit and that the workflow meets these conditions.
 
 - uses `refs/tags/<selected-tag>` in every validation/build checkout;
 - derives expected package versions and final release names from that selected
@@ -50,6 +43,14 @@ before retrying, to avoid competing publishers. Use existing successful artifact
 only if the workflow supports provenance-preserving reuse. Changing a workflow
 on main does not change an old tag-triggered workflow when rerun.
 
+For an authorized compiler backfill in `xian-contracting`, set `PENDING_TAG`
+to the verified existing compiler tag before running this example.
+
+```bash
+gh workflow run release.yml --repo xian-technology/xian-contracting \
+  --ref main -f release_tag="${PENDING_TAG:?Set the verified existing release tag}"
+```
+
 The dispatch run's workflow SHA may be newer than the artifact source SHA. Record
 both. Keep consumer source manifests pinned to the release's source, not to the
 new workflow commit merely because it is now `origin/main`.
@@ -59,10 +60,10 @@ new workflow commit merely because it is now `origin/main`.
 Useful probes, after selecting the correct versions and package names:
 
 ```bash
-curl --fail https://pypi.org/pypi/<package>/<version>/json
-npm view '<package>@<version>' version dist.integrity --prefer-online
-npm view '<package>' dist-tags --json --prefer-online
-gh release view '<tag>' --repo xian-technology/<repo> --json url,assets
+curl --fail "https://pypi.org/pypi/$PYPI_PACKAGE/$VERSION/json"
+npm view "$NPM_PACKAGE@$VERSION" version dist.integrity --prefer-online
+npm view "$NPM_PACKAGE" dist-tags --json --prefer-online
+gh release view "$TAG" --repo "xian-technology/$REPO" --json url,assets
 ```
 
 A successful publish can precede registry processing and cache propagation.
@@ -90,10 +91,12 @@ For a user-requested handoff without monitoring:
 
    ```bash
    gh run list --repo xian-technology/xian-stack --workflow release.yml \
-     --branch <stack-tag> --limit 1 --json databaseId,url,headSha
+     --branch "$STACK_TAG" --commit "$STACK_SHA" --limit 1 --json databaseId,url,headSha
    ```
 
-4. Save and return the actual run URL. Record images as triggered/pending, not
+4. Match the run's `headSha` to the peeled tag commit. If the run is not yet
+   listed, report that the URL is pending. Never substitute another run.
+   Save and return the actual run URL when available. Record images as triggered/pending, not
    published. Do not poll job status or inspect build logs afterward when the
    user has asked to monitor it themselves.
 5. Resolve immutable image digests and update any pending digest pins only after
