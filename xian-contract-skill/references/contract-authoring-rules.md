@@ -1,8 +1,7 @@
 # Xian Contract Authoring Rules
 
-Use this reference when writing new Xian contract source. It is distilled from
-`xian-ai-guides/contracting-guide.md` and checked against the current
-`xian-contracting` linter/runtime.
+Use this reference for V2 contract source. Check the selected build of
+`xian-contracting` when deployment and local tooling disagree.
 
 ## Table Of Contents
 
@@ -17,7 +16,7 @@ Use this reference when writing new Xian contract source. It is distilled from
 - [Time](#time)
 - [Randomness](#randomness)
 - [Limits And Metering](#limits-and-metering)
-- [Patterns](#patterns)
+- [Patterns](#patterns) including [custody time locks](#time-lock)
 
 ## Execution Model
 
@@ -114,6 +113,9 @@ Rules:
 - at most one decorator per function
 - helper functions are top-level and undecorated
 - every `@export` argument must be annotated
+- V2 export names and named parameters, including keyword-only arguments,
+  follow `[A-Za-z][A-Za-z0-9_]*` on the wire (`E025`). Avoid underscores at
+  either end of identifiers in expressions (`E002`).
 - return annotations are optional, but when present must use an allowed
   annotation type
 
@@ -233,12 +235,24 @@ Transfer({"from": ctx.caller, "to": to, "amount": amount})
 
 ## Cross-Contract Calls
 
-For dynamic calls, use injected `importlib`:
+A token transfer spends the calling contract’s balance. Restrict both the
+caller and token before resolving a dynamic target. In this example the
+constructor pins a trusted token and the deployer controls payouts.
 
 ```python
+owner = Variable()
+asset = Variable()
+
+@construct
+def seed(token_name: str):
+    owner.set(ctx.caller)
+    asset.set(token_name)
+
 @export
-def pay(token_name: str, to: str, amount: decimal):
-    token = importlib.import_module(token_name)
+def pay(to: str, amount: decimal):
+    assert ctx.caller == owner.get(), "Only owner"
+    assert amount > 0 and to != "", "Invalid payout"
+    token = importlib.import_module(asset.get())
     token.transfer(amount=amount, to=to)
 ```
 
@@ -344,8 +358,9 @@ security, lotteries with value, validator selection, or secret generation.
 
 ## Limits And Metering
 
-Important current limits (execution revision `xvm-execution-17`, gas schedule
-`xvm-gas-8`, contract admission `xian-admission-6`):
+For the selected build, check `xian_vm_core.runtime_info("xian_vm_v2")`.
+The following limits target `xvm-execution-17`, `xvm-gas-8` and
+`xian-admission-9`. Verify them against the deployed revision.
 
 - execution depth (recursion plus cross-contract reentry): 128 frames
 - max hash dimensions: 16
@@ -357,8 +372,10 @@ Important current limits (execution revision `xvm-execution-17`, gas schedule
 - with metering enabled, the entry function's encoded return value must be
   smaller than 128 KiB
 
-Current byte costs, in raw meter units (1,000 raw units = 1 chi;
-`chi_used = raw // 1000 + 5`):
+Execution costs use raw meter units (`execution_chi = raw // 1000 + 5`).
+On paid transactions the receipt’s `chi_used` includes half the unused
+supply rounded down. Use the simulation for sizing and the receipt for
+accounting.
 
 - reads: 2 units / byte
 - writes: 25 units / byte
@@ -491,23 +508,3 @@ def transfer(amount: decimal, to: str):
     balances[to] += amount
     Transfer({"from": sender, "to": to, "amount": amount})
 ```
-
-## LLM Checklist
-
-Before returning generated contract source:
-
-1. Use injected runtime names directly; do not import stdlib helpers.
-2. Ensure at least one `@export`.
-3. Use at most one `@construct`.
-4. Use at most one decorator per function.
-5. Keep helper functions top-level.
-6. Annotate every `@export` argument.
-7. Keep return annotations within the allowed annotation bases or omit them.
-8. Use `decimal` for user-facing decimal amounts.
-9. Never rely on wall-clock time; use `now`.
-10. Never use `in` on `Hash`.
-11. Keep hash keys free of `:` and `.`.
-12. Treat `ForeignVariable` and `ForeignHash` as read-only.
-13. Keep return payloads, event values, and writes small.
-14. Call `random.seed()` before deterministic random helpers.
-15. Prefer explicit, flat, assert-driven logic over clever Python tricks.

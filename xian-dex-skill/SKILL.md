@@ -1,65 +1,39 @@
 ---
 name: xian-dex
-description: Build against the current Xian DEX contracts. Use when quoting, swapping, adding or removing liquidity, reading DEX events, or designing autonomous trading flows on Xian.
+description: Quote and plan Xian DEX swaps and liquidity, integrate con_pairs, con_dex and con_dex_helper, troubleshoot approvals and recover DEX events via MCP or Python.
 ---
 
-# Xian DEX Skill
+# Xian DEX
 
-Use this skill when working with the current Xian DEX contracts.
+## Choose the operation
 
-Default client stack:
+A quote or plan needs no spending authority. Stop there unless execution
+is authorized for the exact route, amounts, recipient and limits. Match
+the target deployment to its [DEX interface and bundle](https://github.com/xian-technology/xian-dex/blob/main/dex-interface.json)
+before generating calls. Use the same signer for quoting and trading because
+the fee tier depends on it. Work from live reserves, never indexed candles.
+Every trade and liquidity call needs a short absolute future deadline.
 
-- install package: `xian-tech-py`
-- import module: `xian_py`
+| Goal | Contract or tool | Bound and spender |
+| --- | --- | --- |
+| Discover or quote | `con_pairs` and `con_dex`, or MCP discovery and quotes | No approval |
+| Buy a target gross amount on one pair | `con_dex_helper.buy` | Cap input with `max_input`. Approve the helper. |
+| Sell an exact amount on one pair | `con_dex_helper.sell` | Require positive recipient `min_out`. Approve the helper. |
+| Route through several pairs | `con_dex` | Require `amountOutMin` and a short absolute deadline. Approve the router. |
+| Add or remove liquidity | `con_dex` | Enforce both token minima. Approve both inputs for adding or the bound LP token for removing. |
 
-## Contract Map
+A helper buy checks the pool’s gross output. Transfer fees can reduce the
+recipient’s credit. For a required net minimum, choose a path enforcing it
+at the recipient or decline to promise that fill. A helper buy pulls only
+the calculated input, which can leave an allowance.
 
-Current DEX surface:
-
-- `con_pairs`
-  - pair registry
-  - reserves
-  - LP token registration and pair-to-LP-token binding
-  - DEX events such as `PairCreated`, `LpTokenRegistered`, `Mint`, `Burn`,
-    `Swap`, `Sync`
-
-- `con_lp_token`
-  - XSC001-compatible LP token template
-  - LP balances, transfers, and approvals for bound pair positions
-
-- `con_dex`
-  - quote helpers
-  - direct router swaps
-  - liquidity add/remove
-  - fee-on-transfer token support
-  - zero-fee trader controls
-
-- `con_dex_helper`
-  - single-pair `buy(...)` and `sell(...)`
-  - signed price bound (`max_input` for a buy, `min_out` for a sell) plus
-    deadline wrapper for common user flows
-
-## First Rule
-
-Prefer:
-
-- the first-class `dex_*` MCP/HTTP tools when `xian-mcp-server` is available
-- `con_dex_helper.buy(...)` / `sell(...)` for simple single-pair trades
-- direct `con_dex` calls for multi-hop routes and liquidity operations
-
-That matches the current contract split.
-
-The canonical generated-client input is `xian-dex/dex-interface.json`. Do not
-infer exported signatures or safety policies from old examples when that
-manifest is available.
+For direct contract calls, see [Python quotes and execution](references/python.md).
+Use [event replay](#events) for monitoring and reconciliation.
 
 ## Agent Tool Workflow
 
-`xian-mcp-server` exposes a safe plan-first workflow over both MCP stdio and its
-shared HTTP catalog:
-
-This tool contract requires `xian-mcp-server` version `0.1.1` or newer for V2 numbers.
-Use the `xian-dex` `0.2.0` bundle and interface for a fresh V2 chain.
+Prefer the dedicated `xian-mcp-server` tools when available. Check the
+served tool schemas and the deployed bundle together.
 Supply MCP amount fields as decimal text, for example `"1.000000000000000001"`.
 Slippage on MCP plans is an integer number of basis points. Generic MCP
 contract kwargs use canonical `__fixed__` or `__big_int__` wrappers.
@@ -77,16 +51,20 @@ Plans are structured audit JSON with the route and hop amounts, exact approval
 and router calls, signer fee tier, slippage minimums, an absolute deadline,
 fee-on-transfer selection, price impact, warnings, an opaque `plan_id`, a
 canonical SHA-256 digest, and issue/expiry timestamps. Show the full plan to the
-user before submission. After authorization, pass only `plan_id` and the private
-key to the matching submit tool; never reconstruct or send calls to a submitter.
+user before submission. Include the signer, recipient, actual spender and
+deadline. With a trusted local server configured for an encrypted active
+backup, pass `private_key=""` and the matching `plan_id` to the submit tool.
+Keep credentials in the owner's signer. Never ask for a seed in chat, send
+a key to a remote tool or enable unsafe-wallet tools for a quote. If local
+signing is unavailable, return the plan for the owner's approval workflow.
 
-The server stores the canonical plan in a bounded process-local registry.
-Submission atomically consumes it before wallet validation, simulation, or any
-transaction, which prevents concurrent execution and replay after partial
-multi-call failures. Plans expire quickly and do not survive a server restart;
-if submission reports an unknown, expired, consumed, invalidated, or evicted
-`plan_id`, create and confirm a fresh plan. Submission tools use the unsafe-wallet
-gate and simulate by default.
+The registry is bounded and process-local. Submission claims a plan once
+before wallet validation or network work. Expiry, eviction or restart can
+invalidate a plan. On an error, inspect any returned `transactions` in order.
+Confirm each receipt or reconcile its hash. Check live allowances, balances
+and fills before issuing a replacement. A committed approval survives a
+failed swap. Requote and obtain approval for a changed plan. Never replay a
+multi-call sequence while its outcome is uncertain.
 
 The router has no exact-output transaction function. Exact-output quoting is
 supported, while an exact-output swap plan becomes an exact-input call whose
@@ -94,302 +72,6 @@ input is capped by slippage and whose `amountOutMin` is the requested output.
 Fee-on-transfer exact-output plans are rejected because they cannot guarantee
 the received amount. The exact-input router spends that full input cap; unused
 slippage headroom becomes additional output rather than a refund.
-
-## Setup
-
-Use sibling `xian-py` and `xian-contracting` source checkouts for the V2
-examples. Run from their parent directory. [Pinned SDK setup](https://github.com/xian-technology/xian-docs-web/blob/main/tools/xian-py.md#install)
-
-```bash
-uv sync --project xian-py --frozen
-uv run --project xian-py --no-sync python your_dex_script.py
-```
-
-```python
-from datetime import datetime, timedelta, timezone
-from xian_py import Xian, Wallet
-
-wallet = Wallet("your_private_key")
-xian = Xian("http://127.0.0.1:26657", wallet=wallet)
-
-def deadline(minutes: int = 5) -> dict:
-    timestamp = datetime.now(timezone.utc) + timedelta(minutes=minutes)
-    return {"__time__": [*timestamp.timetuple()[:6], timestamp.microsecond]}
-```
-
-The current helper and router contracts require an absolute future
-`datetime.datetime` deadline. Do not use the older relative `deadline_min`
-pattern.
-
-## Pair Discovery
-
-Pairs are keyed by canonical token ordering.
-
-```python
-def canonical_tokens(token_a: str, token_b: str) -> tuple[str, str]:
-    return (token_a, token_b) if token_a < token_b else (token_b, token_a)
-
-token0, token1 = canonical_tokens("currency", "con_my_token")
-pair_id = xian.get_state("con_pairs", "toks_to_pair", token0, token1)
-
-if pair_id is None:
-    raise ValueError("pair does not exist")
-
-reserve0, reserve1, _ = xian.call("con_pairs", "getReserves", {"pair": pair_id})
-```
-
-## Quotes
-
-### Single-Pair Quote
-
-```python
-amounts = xian.call("con_dex", "getAmountsOut", {
-    "amountIn": 100,
-    "src": "currency",
-    "path": [pair_id],
-})
-
-expected_out = amounts[-1]
-```
-
-### Input Needed for a Target Buy
-
-The trade fee depends on the signer (zero-fee traders pay none), so pass the
-trading account. `tokenIn`/`tokenOut` make the result respect each token's
-precision grid; without them the full 30-digit grid is used.
-
-```python
-fee_bps = xian.call("con_dex", "getTradeFeeBps", {"account": wallet.public_key})
-reserve_in, reserve_out = (reserve0, reserve1) if token0 == "currency" else (reserve1, reserve0)
-input_needed = xian.call("con_dex", "getAmountIn", {
-    "amountOut": 50,
-    "reserveIn": reserve_in,
-    "reserveOut": reserve_out,
-    "feeBps": fee_bps,
-    "tokenIn": "currency",
-    "tokenOut": "con_my_token",
-})
-```
-
-## Approvals
-
-Which contract you approve depends on the path:
-
-- helper flow: approve `con_dex_helper`
-- direct router flow: approve `con_dex`
-
-### Helper Approval
-
-```python
-xian.approve(
-    contract="con_dex_helper",
-    token="currency",
-    amount=250,
-    mode="commit",
-)
-```
-
-### Direct Router Approval
-
-```python
-xian.approve(
-    contract="con_dex",
-    token="currency",
-    amount=250,
-    mode="commit",
-)
-```
-
-## Single-Pair Buy / Sell with `con_dex_helper`
-
-The helper trades one direct pair. The signer fixes the price bound at signing
-time: `buy` takes `max_input` (the most of `sell_token` you will pay for exactly
-`amount` of `buy_token`), `sell` takes `min_out` (the least `buy_token` you
-accept for `amount` of `sell_token`). Both bounds must be positive; a reserve
-change before execution can only make the trade revert. Derive the bound from a
-fresh quote and the user's slippage tolerance, rounded against the user, and
-approve the helper for at least the amount it pulls (`max_input` for a buy,
-`amount` for a sell).
-
-### Buy
-
-```python
-from decimal import Decimal, ROUND_CEILING, localcontext
-
-# input_needed from the getAmountIn quote above, 1% slippage, 6-place sell token
-with localcontext() as ctx:
-    ctx.prec = 100  # V2 values can have 91 significant digits
-    max_input = (Decimal(str(input_needed)) * Decimal("1.01")).quantize(
-        Decimal("0.000001"), rounding=ROUND_CEILING
-    )
-
-tx = xian.send_tx(
-    contract="con_dex_helper",
-    function="buy",
-    kwargs={
-        "buy_token": "con_my_token",
-        "sell_token": "currency",
-        "amount": 50,
-        "max_input": max_input,
-        "deadline": deadline(5),
-    },
-    mode="commit",
-)
-```
-
-### Sell
-
-```python
-from decimal import Decimal, ROUND_FLOOR, localcontext
-
-quoted = xian.call("con_dex", "getAmountsOut", {
-    "amountIn": 25,
-    "src": "con_my_token",
-    "path": [pair_id],
-})
-with localcontext() as ctx:
-    ctx.prec = 100
-    min_out = (Decimal(str(quoted[-1])) * Decimal("0.99")).quantize(
-        Decimal("0.000001"), rounding=ROUND_FLOOR
-    )
-
-tx = xian.send_tx(
-    contract="con_dex_helper",
-    function="sell",
-    kwargs={
-        "sell_token": "con_my_token",
-        "buy_token": "currency",
-        "amount": 25,
-        "min_out": min_out,
-        "deadline": deadline(5),
-    },
-    mode="commit",
-)
-```
-
-`getAmountsOut` applies the fee tier of the simulated signer, which `xian.call`
-takes from the client's wallet. Quote with the same wallet that signs the
-trade.
-
-## Direct Router Swaps
-
-### Single Pair with Fee-On-Transfer Support
-
-```python
-tx = xian.send_tx(
-    contract="con_dex",
-    function="swapExactTokenForTokenSupportingFeeOnTransferTokens",
-    kwargs={
-        "amountIn": 100,
-        "amountOutMin": 90,
-        "pair": pair_id,
-        "src": "currency",
-        "to": wallet.public_key,
-        "deadline": deadline(5),
-    },
-    mode="commit",
-)
-```
-
-### Multi-Hop
-
-Resolve the destination token's precision from its `get_metadata()` export.
-Use 30 when it has no declared precision and cap larger values at 30. This
-example assumes the destination specifies six places and the user allows
-1% slippage. The displayed minimum and the submitted `amountOutMin` match.
-
-```python
-from decimal import Decimal, ROUND_FLOOR, localcontext
-
-path = [pair_a, pair_b]
-
-quoted = xian.call("con_dex", "getAmountsOut", {
-    "amountIn": 100,
-    "src": "currency",
-    "path": path,
-})
-
-output_precision = 6
-with localcontext() as ctx:
-    ctx.prec = 100  # 91-digit V2 coefficient and the slippage multiplication
-    unit = Decimal(1).scaleb(-output_precision)
-    min_out = (Decimal(str(quoted[-1])) * Decimal("0.99")).quantize(unit, rounding=ROUND_FLOOR)
-if min_out == 0:
-    raise ValueError("minimum output is below one destination token unit")
-
-tx = xian.send_tx(
-    contract="con_dex",
-    function="swapExactTokensForTokens",
-    kwargs={
-        "amountIn": 100,
-        "amountOutMin": min_out,
-        "path": path,
-        "src": "currency",
-        "to": wallet.public_key,
-        "deadline": deadline(5),
-    },
-    mode="commit",
-)
-```
-
-## Liquidity
-
-### Add Liquidity
-
-Approve both underlying tokens to `con_dex` first, then add liquidity. The pair
-must have a registered bound LP token; bootstrap/operator code usually calls
-`con_pairs.registerLpToken(...)` before pair creation. Only pass the optional
-`lpToken` argument to `addLiquidity(...)` when it matches the registered token.
-
-```python
-tx = xian.send_tx(
-    contract="con_dex",
-    function="addLiquidity",
-    kwargs={
-        "tokenA": "currency",
-        "tokenB": "con_my_token",
-        "amountADesired": 1000,
-        "amountBDesired": 500,
-        "amountAMin": 990,
-        "amountBMin": 495,
-        "to": wallet.public_key,
-        "deadline": deadline(10),
-    },
-    mode="commit",
-)
-```
-
-### Remove Liquidity
-
-LP balances and LP allowances live in the bound LP token contract, not in
-`con_pairs`. Resolve the LP token, approve it to `con_dex`, then remove
-liquidity.
-
-```python
-lp_token = xian.call("con_pairs", "lpTokenFor", {"pair": pair_id})
-
-xian.approve(
-    contract="con_dex",
-    token=lp_token,
-    amount=10,
-    mode="commit",
-)
-
-tx = xian.send_tx(
-    contract="con_dex",
-    function="removeLiquidity",
-    kwargs={
-        "tokenA": "currency",
-        "tokenB": "con_my_token",
-        "liquidity": 10,
-        "amountAMin": 9,
-        "amountBMin": 4,
-        "to": wallet.public_key,
-        "deadline": deadline(10),
-    },
-    mode="commit",
-)
-```
 
 ## Events
 
@@ -412,9 +94,15 @@ pair_created = xian.list_events("con_pairs", "PairCreated", limit=25)
 router_events = xian.list_events("con_dex", "ZeroFeeTraderUpdated", limit=25)
 ```
 
-For restart-safe consumers, store the last processed event's `id` (the SDK's
-`IndexedEvent.id`, the BDS event id) and pass it as `after_id=...` on the next
-poll. MCP `dex_list_events` returns the same cursor as `next_after_id`.
+Without a cursor the MCP list is newest first. For durable replay start with
+`after_id=0` or the last committed BDS event ID. Process in ascending order.
+Commit `next_after_id` only after all effects are durable and `complete` is
+true. Retry partial reads from the old cursor and deduplicate by index and
+event ID. When switching or rebuilding an index, compare a known finalized
+block hash and match a checkpoint event by transaction hash and event index
+when available. Resume with its ID on the new index. If a match cannot be
+established, replay an overlapping range or restart at zero and reconcile
+against committed receipts before enabling trades.
 
 For a bounded low-latency wait, `dex_wait_live_event(contract, event, ...)`
 subscribes directly to finalized transaction events on Malachite's Comet-compatible RPC and does not need
@@ -439,42 +127,12 @@ Router and pair assertions use `SNAKX:*` messages. Expect errors such as:
 
 Treat them as normal routing/market validation failures, not transport errors.
 
-## Autonomous Agent Pattern
+## Automation checks
 
-The clean autonomous posture is a hybrid live-plus-recovery loop:
-
-1. persist the last processed BDS event `id` when durable recovery is required
-2. use `dex_wait_live_event` for immediate finalized notifications
-3. calculate the trade off-chain
-4. approve and execute the trade
-5. verify the confirmed tx receipt
-6. reconcile with `dex_list_events(after_id=...)` after reconnect/startup
-7. only then trigger side effects such as notifications or social posts
-
-With `xian-mcp-server`, use these building blocks:
-
-- `dex_list_events`
-- `dex_wait_live_event`
-- `dex_quote_exact_in` / `dex_quote_exact_out`
-- `dex_plan_swap`
-- `dex_submit_swap(private_key, plan_id)` after explicit authorization
-
-The live event surface is a bounded WebSocket wait, not a durable queue. The
-indexed event surface remains cursor-based polling. Persist `next_after_id` for
-recovery and never assume a live timeout proves that no matching event was
-finalized.
-
-## Safety Rules
-
-- Always set a short explicit deadline.
-- Always quote before trading.
-- Always use `amountOutMin` / slippage bounds.
-- Prefer a dedicated trading wallet with capped approvals.
-- Prefer helper flows for simple single-pair trades.
-- Re-check the confirmed receipt before treating a trade as successful.
-- Use direct node WebSocket events for speed and BDS/indexed reads for recovery;
-  do not scrape the dashboard.
-- Use uv-managed Python commands for SDK-based bots and deployment scripts.
+Test a stale quote, expiry, a zero rounded minimum, an approval followed by a
+failed swap, and a disconnect after broadcast. For each, reconcile receipts
+and allowances before further action. Apply the user's trading limits to
+every order. A replayed event must not produce a second trade.
 
 ## Resources
 

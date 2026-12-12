@@ -1,16 +1,13 @@
 ---
 name: xian-contract
-description: Write valid Xian smart contract source and tests from a product spec. Use when creating a new Xian contract, turning business rules into contract code, choosing storage/events/time/numeric patterns, writing ContractingClient tests, or preparing source-backed deployment snippets.
+description: Design, write, review and test Xian V2 smart contract source. Use for restricted Python, storage, permissions, LogEvent, token standards, chain time and ContractingClient tests.
 ---
 
-# Xian Contract Skill
+# Xian contract authoring
 
-Use this skill to write new Xian contract source that passes the current
-`xian-contracting` linter/runtime and is practical to test locally.
-
-If the task is about changing the compiler, runtime, linter, or maintained
-contract package infrastructure rather than writing a contract, read the owning
-repo's `AGENTS.md`/`README.md` and work in that repo directly.
+Use this for source executed on chain. For a Python application calling
+deployed exports, use `xian-tech-py`. Compiler or VM changes belong in
+`xian-contracting`.
 
 ## Default Workflow
 
@@ -22,9 +19,10 @@ repo's `AGENTS.md`/`README.md` and work in that repo directly.
    - invariants and failure messages
    - events that wallets, indexers, or bots should consume
    - time, randomness, cross-contract, or token-standard needs
-2. Read `references/contract-authoring-rules.md` before writing non-trivial
-   source, and whenever the contract uses time, events, foreign state,
-   cross-contract calls, randomness, or complex stored values.
+2. Consult the [authoring rules](references/contract-authoring-rules.md) for
+   supported syntax, storage limits, events and cross-contract calls.
+   For a minimum custody period, use the [successor anchor pattern](references/contract-authoring-rules.md#time-lock).
+   An idle chain’s first timestamp can predate the deposit.
 3. Write the smallest explicit contract that satisfies the spec.
 4. Write local tests with `ContractingClient` before adding deployment code.
 5. If the user needs deployment, use source-backed deployment through
@@ -68,8 +66,10 @@ def get_owner() -> str:
     return owner.get()
 ```
 
-Keep helper functions top-level and undecorated. Use `assert` for contract
-guards. Prefer clear failure messages because users and bots will see them.
+Authorize the immediate caller with `ctx.caller`. Across a contract call,
+`ctx.signer` remains the original transaction signer. Check both for actions
+restricted to direct account calls. Treat an address as an account identifier.
+Hybrid accounts can rotate signing keys without changing that address.
 
 ## Hard Rules To Apply While Writing
 
@@ -82,7 +82,8 @@ guards. Prefer clear failure messages because users and bots will see them.
 - Annotate every exported argument.
 - Keep helper functions top-level. Do not write classes, async functions,
   lambdas, nested functions, `try`, `with`, generators, or `from ... import`.
-- Do not use names that start or end with `_`, or non-ASCII identifiers.
+- Use ASCII identifiers without leading or trailing underscores. Export names
+  and named parameters must start with an ASCII letter (`E025`).
 - Declare `Variable`, `Hash`, and `LogEvent` only as `name = X(...)` at module
   level, with keyword arguments (`LogEvent` name/params are positional).
 - Do not use one-line compound statements (`if ok: return value`) or `x *= y`.
@@ -169,39 +170,63 @@ def client(tmp_path):
 
 def test_owner_can_transfer_ownership(client):
     contract = client.get_contract_proxy("con_example")
-    contract.transfer_ownership(new_owner="bob")
+    result = contract.transfer_ownership(new_owner="bob", return_full_output=True)
+    assert result["status_code"] == 0
+    event, = result["events"]
+    assert event["event"] == "OwnerChanged"
+    assert event["data_indexed"] == {"old_owner": "alice", "new_owner": "bob"}
     assert contract.get_owner() == "bob"
 
 def test_non_owner_rejected(client):
     contract = client.get_contract_proxy("con_example")
-    with pytest.raises(AssertionError):
+    with pytest.raises(AssertionError, match="Only owner"):
         contract.transfer_ownership(new_owner="mallory", signer="mallory")
+    assert contract.get_owner() == "alice"
+
+def test_empty_owner_rejected(client):
+    contract = client.get_contract_proxy("con_example")
+    result = contract.transfer_ownership(new_owner="", return_full_output=True)
+    assert result["status_code"] == 1
+    assert result["writes"] == {} and result["events"] == []
+    assert contract.get_owner() == "alice"
 ```
 
-When the contract calls another contract, submit a minimal dependency contract
-in the fixture before submitting the contract under test.
+From the directory containing `contracts/` and `test_contract.py`, run
+`uv run --project /path/to/xian-contracting --no-sync pytest -q test_contract.py`.
+Use `return_full_output=True` to inspect writes, events, chi and rejection
+status. Without it, the proxy raises contract failures directly. Submit
+dependencies before the caller. For custody, cover a missing anchor, early
+release, the exact boundary, a second withdrawal and a failed payout.
 
 ## Deployment Snippet
 
-The current Python network SDK defaults to V2. For deployment, submit the source.
+Use this function only for an authorized deployment with a funded SDK
+signer supplied locally. Compare the RPC network to the intended chain
+and deploy the tested source. Keep private keys out of examples and logs.
 
 ```python
 from pathlib import Path
+from xian_py import Xian
 
-from xian_py import Wallet, Xian
-
-wallet = Wallet("your_private_key")
-xian = Xian("http://127.0.0.1:26657", wallet=wallet)
-source = Path("contracts/con_example.s.py").read_text()
-
-tx = xian.deploy_contract(
-    name="con_example",
-    source=source,
-    args={"initial_owner": wallet.public_key},
-    mode="checktx",
-    wait_for_tx=True,
-)
+def deploy(rpc, expected_chain, wallet):
+    source = Path("contracts/con_example.s.py").read_text()
+    with Xian(rpc, wallet=wallet) as xian:
+        if xian.chain_id != expected_chain:
+            raise ValueError("Unexpected chain")
+        tx = xian.deploy_contract(
+            name="con_example",
+            source=source,
+            args={"initial_owner": wallet.public_key},
+            mode="checktx",
+            wait_for_tx=True,
+        )
+        if tx.receipt is None or not tx.receipt.success:
+            raise RuntimeError(tx.tx_hash, tx.admission, tx.message)
+        return tx.tx_hash, xian.call("con_example", "get_owner", {})
 ```
+
+Compare the returned owner with the intended address. If the receipt is
+missing, reconcile the original hash before considering another submission.
 
 Omit `chi` so the SDK simulates the deployment and supplies the simulated chi
 plus a fixed 2-chi margin. An explicit
@@ -228,9 +253,6 @@ Before handing back contract code:
 
 ## Resources
 
-- `references/contract-authoring-rules.md` - current Xian contract writing rules
-  distilled from `xian-ai-guides/contracting-guide.md` and reconciled with the
-  current `xian-contracting` linter/runtime.
 - [xian-technology/xian-contracting](https://github.com/xian-technology/xian-contracting)
 - [xian-technology/xian-contracts](https://github.com/xian-technology/xian-contracts)
 - [xian-technology/xian-py](https://github.com/xian-technology/xian-py)

@@ -7,12 +7,15 @@ Current contract snippets for Xian smart contracts written in Python.
 - [Basic Token](#basic-token)
 - [Access Control](#access-control)
 - [Pausable Contract](#pausable-contract)
-- [Upgradeable Router Pattern](#upgradeable-router-pattern)
 - [State Patterns](#state-patterns)
 - [Event Logging](#event-logging)
 - [Time-based Logic](#time-based-logic)
 
 ## Basic Token
+
+This example illustrates the XSC001 interface. Check it with the maintained
+`xian-contracts/contracts/xsc001` checker. For a production token, define
+recipient validation and precision policy before extending the example.
 
 ```python
 Transfer = LogEvent(
@@ -132,31 +135,6 @@ def unpause():
     paused.set(False)
 ```
 
-## Upgradeable Router Pattern
-
-Use an explicit router/forwarder contract instead of mutating code in place.
-
-```python
-implementation = Variable()
-owner = Variable()
-
-@construct
-def seed(impl_contract: str):
-    implementation.set(impl_contract)
-    owner.set(ctx.caller)
-
-@export
-def upgrade(new_impl: str):
-    assert ctx.caller == owner.get(), "Only owner"
-    implementation.set(new_impl)
-
-@export
-def execute(function: str, kwargs: dict):
-    impl = importlib.import_module(implementation.get())
-    assert importlib.has_export(impl, function), "Missing export"
-    return importlib.call(impl, function, kwargs)
-```
-
 ## State Patterns
 
 ### Mapping with Default
@@ -170,8 +148,9 @@ balances = Hash(default_value=0)
 ```python
 allowances = Hash(default_value=0)
 
-allowances[owner, spender] = 100
-allowed = allowances[owner, spender]
+@export
+def allowance(owner: str, spender: str):
+    return allowances[owner, spender]
 ```
 
 ### Mutable Variable Helpers
@@ -215,17 +194,13 @@ def do_work(value: int):
 
 ## Time-based Logic
 
-Use `now`, not `datetime.datetime.now()`. Do not import `datetime`; the runtime
-provides the `datetime` binding used for `datetime.timedelta(...)`.
+For a caller-supplied deadline compare with consensus time. A minimum
+escrow period needs a successor anchor from `time_checkpoints` protocol 1.
+An idle chain can resume with a stale timestamp. Require a resolved anchor
+before starting that period and test with a matching node keeper.
 
 ```python
-lock_until = Hash()
-
 @export
-def lock(days: int):
-    lock_until[ctx.caller] = now + datetime.timedelta(days=days)
-
-@export
-def unlock():
-    assert now >= lock_until[ctx.caller], "Still locked"
+def expired(deadline: datetime.datetime) -> bool:
+    return now >= deadline
 ```

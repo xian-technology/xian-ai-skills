@@ -1,16 +1,13 @@
 ---
 name: xian-sdk
-description: Build applications on the Xian blockchain using the current Python SDK. Use when writing wallets, bots, contract deployment tooling, indexers, or backend services that talk to Xian nodes.
+description: Build and debug Python integrations with xian-tech-py (xian_py). Use for sync or async clients, contract reads, simulations, chi estimates, signing, source deployment, receipts and indexed data.
 ---
 
-# Xian SDK Skill
+# Xian Python SDK
 
-Use this skill when working with the current Xian Python SDK.
-
-Important packaging detail:
-
-- install package: `xian-tech-py`
-- import module: `xian_py`
+Use `Xian` for synchronous code and `XianAsync` inside an event loop. Reuse
+the client within a context manager. For terminal approval workflows use
+`xian-wallet`. For contract logic see [contract examples](references/contract-patterns.md).
 
 ## Installation
 
@@ -24,59 +21,56 @@ uv sync --project xian-py --frozen
 uv run --project xian-py --no-sync python -c 'from xian_py import XianClientConfig; print(XianClientConfig().vm_profile)'
 ```
 
-Add `--extra hd` for mnemonic wallets, `--extra eth` for Ethereum wallet
+Add `--extra hybrid` for hybrid signing, `--extra hd` for mnemonic wallets, `--extra eth` for Ethereum wallet
 compatibility, `--extra app` for application helpers or `--extra compile`
 for offline compiler inspection to the sync command as needed. Execute your
 script with `uv run --project xian-py --no-sync python your_script.py`.
 
-## Default Workflow
+## Read without signing
 
-1. Create or load a wallet.
-2. Connect `Xian` or `XianAsync` to the node RPC.
-3. Use `estimate_chi(...)` or `simulate(...)` before expensive writes.
-4. Prefer helper clients such as `xian.token()`, `xian.contract()`,
-   `xian.events(...)`, and `xian.state_key(...)` for app code when they fit.
-5. Submit writes with `mode="checktx", wait_for_tx=True` or `mode="commit"`
-   when downstream logic depends on confirmed chain state.
-6. Use indexed reads for blocks, txs, events, token inventory, and state history when the node
-   exposes BDS-backed APIs.
-
-## Quick Reference
-
-The current Python and TypeScript SDKs default to `xian_vm_v2`. Signing,
-simulation, reads and receipt decoding use the same profile. A client for
-an archived V1 test fixture needs an explicit `XianClientConfig(vm_profile="xian_vm_v1")`
-in Python or `vmProfile: "xian_vm_v1"` in TypeScript. Low-level Python
-transaction helpers take `vm_profile` directly. The chain profile comes from
-genesis. A client setting cannot change how validators execute a contract.
+Use the operator’s RPC or the URL reported by localnet status. A fresh
+four-validator CLI localnet normally starts at the loopback address below.
+Public reads need no funded key. Supply the actual address to inspect.
+The SDK defaults to `xian_vm_v2`. Select a V1 profile only for an archived
+fixture. The chain’s genesis controls execution.
 
 ```python
-from decimal import Decimal
-from xian_py import Wallet, Xian
+from xian_py import Xian
 
-wallet = Wallet()
-xian = Xian("http://127.0.0.1:26657", wallet=wallet)
-
-balance = xian.token().balance_of(wallet.public_key)
-state = xian.state_key("currency", "balances", wallet.public_key).get()
-
-quote = xian.estimate_chi("currency", "transfer", {
-    "to": "recipient",
-    "amount": Decimal("10.000000000000000000000000000001"),
-})
-
-tx = xian.token().transfer(
-    "recipient",
-    Decimal("10.000000000000000000000000000001"),
-    mode="checktx",
-    wait_for_tx=True,
-)
-
-receipt = tx.receipt or xian.wait_for_tx(tx.tx_hash)
-events = xian.events("currency", "Transfer").list(limit=25)
+def inspect_account(address, rpc="http://127.0.0.1:37000"):
+    with Xian(rpc) as xian:
+        status = xian.get_node_status()
+        balance = xian.token().balance_of(address)
+        return status.network, status.latest_block_height, balance
 ```
 
-### Amounts at the API boundary
+- `xian.get_state("currency", "approvals", owner, spender)` reads a composite
+  key. `xian.state_key("currency", "balances", address).get()` reads one key.
+- `xian.call("currency", "balance_of", {"address": address})` simulates an
+  export and returns its result. `simulate` returns the full simulation.
+  Caller-sensitive reads use the client wallet’s identity. Without a wallet,
+  the SDK uses a fresh identity, which can change fees or permission checks.
+- Use `get_contract_source(name)` for the submitted source and
+  `get_contract_ir(name)` for the compiled representation.
+
+## Choose a signer for writes
+
+Confirm the chain ID and sender independently. On a strict account-policy
+v2 network use a registered hybrid signer. A service can use
+`xian_py.signers.load_signing_wallet` with `active_backup_file`,
+`backup_password`, `expected_address` and `chain_id` provided by its trusted
+local configuration. Keep master and recovery credentials offline. Verify
+the committed record after creation or rotation. Do not retry an admission
+failure with another credential format.
+[Hybrid custody](https://github.com/xian-technology/xian-py#hybrid-account-custody)
+
+On a compatible classical network, `Wallet()` creates an unfunded account.
+`Wallet.from_mnemonic(phrase, account_index=n)` and
+`HDWallet(phrase).get_wallet(account_index=n)` from `xian_py.wallet` share
+browser and mobile indexed derivation. Preserve the integer index (default 0,
+maximum 4294967295). Never print a mnemonic or embed private keys in source.
+
+## Amounts at the API boundary
 
 - For generic contract kwargs, use Python `int` or `Decimal(text)`. Python
   binary floats are rejected. An ordinary string remains a string. Token
@@ -95,233 +89,106 @@ events = xian.events("currency", "Transfer").list(limit=25)
   to integer base units. Construct a Xian token transfer from the exact
   human-unit amount. [Bridge API](https://github.com/xian-technology/xian-bridge#api)
 
-## Wallets
+## Estimate, then submit only the authorized call
 
-### Basic Wallet
-
-```python
-from xian_py import Wallet
-
-wallet = Wallet()
-restored = Wallet("ed30796abc4ab47a97bfb37359f50a9c362c7b304a4b4ad1b3f5369ecb6f7fd8")
-from_seed = Wallet.from_mnemonic("word1 word2 ...")
-
-print(wallet.public_key)
-```
-
-### HD Wallet
+Use the same chain, sender, kwargs and nonce for the estimate and signed
+call. For a quote, return the estimate and stop. Here the two functions
+take an open client already bound to the reviewed account and network.
 
 ```python
-from xian_py.wallet import HDWallet
+from decimal import Decimal
+from xian_py import chi_to_supply
 
-hd = HDWallet()
-print(hd.mnemonic_str)
+def quote_transfer(xian, recipient, amount_text):
+    args = {"to": recipient, "amount": Decimal(amount_text)}
+    estimate = xian.estimate_chi("currency", "transfer", args)
+    return args, chi_to_supply(estimate["estimated"])
 
-wallet0 = hd.get_wallet(account_index=0)
-wallet1 = hd.get_wallet(account_index=1)
+def submit_reviewed_transfer(xian, args, approved_chi):
+    return xian.send_tx(
+        contract="currency", function="transfer", kwargs=args,
+        chi=approved_chi, mode="checktx", wait_for_tx=True,
+    )
 ```
 
-`HDWallet.get_wallet` and `Wallet.from_mnemonic` share the browser/mobile indexed
-derivation. The same phrase and account index produce the same Xian account;
-both Python methods default to index `0`. Use an integer index from `0` through
-`4294967295`, not a derivation-path list. Retain the account index with recovery
-material. MCP HD-wallet tools use this same scheme and default to account `0`;
-pass `account_index` to select another account.
+- For automatic sizing omit `chi`. The SDK simulates with the signing nonce
+  and raises `SimulationError` on a failed simulation. `chi_to_supply` adds
+  2 chi, caps at 200,000 and rejects estimates above that SDK limit. Check
+  the selected chain’s `max_tx_chi` and `max_block_chi` as well. Blocks
+  count supplied chi. An explicit `chi` overrides automatic sizing.
+- Paid transactions reserve `chi_supplied / chi_rate` XIAN. Add the amount
+  for a native transfer. Read the rate with
+  `xian.get_state("chi_cost", "S", "value")`. Paid execution also charges
+  half the unused chi rounded down, so two unused chi cost one. A failed
+  execution can still pay fees.
+- For token helpers use `xian.token().transfer(recipient, amount, mode="commit")`.
+  Pass an explicit reviewed amount to `xian.approve(contract=spender,
+  token=token, amount=amount, mode="commit")`. The default allowance is large.
+  Verify its receipt before the dependent action.
 
-## Reads
+## Interpret the submission
 
-### Contract State
+| Observation | Action |
+| --- | --- |
+| `tx.receipt` exists | Check `tx.receipt.success`, `message` and `chi_used`. Finalized transactions include failures. |
+| No receipt, `admission == "accepted"` | CheckTx passed. Await execution with `xian.wait_for_tx(tx.tx_hash)` if a hash is available. |
+| Refused or rejected | Inspect `submitted`, `admission` and `message`. An earlier attempt with a lost response may have executed. |
+| Timeout, unknown admission or cached duplicate | Preserve the hash and nonce. Resolve the original receipt before considering a replacement. |
 
-```python
-from xian_py import Xian
+A hash mismatch raises `RpcError`. Use the local hash in
+`exc.details["tx_hash"]`. After a confirmed out-of-chi failure, refresh
+state and re-estimate before any authorized retry. Keep a pending result
+pending when a bounded wait expires.
 
-xian = Xian("http://127.0.0.1:26657")
+## Deploy tested source
 
-balance = xian.get_state("currency", "balances", "some_address")
-allowance = xian.get_state("currency", "approvals", "owner", "spender")
-source = xian.get_contract_source("currency")
-vm_ir = xian.get_contract_ir("currency")
-```
-
-### Read-Only Call and Simulation
-
-```python
-result = xian.call("currency", "balance_of", {"address": wallet.public_key})
-
-simulation = xian.simulate("currency", "transfer", {
-    "to": "recipient",
-    "amount": 5,
-})
-
-chi_quote = xian.estimate_chi("currency", "transfer", {
-    "to": "recipient",
-    "amount": 5,
-})
-```
-
-## Writes
-
-### Simple Transfer
-
-```python
-tx = xian.send(
-    amount=25,
-    to_address="recipient",
-    token="currency",
-    mode="commit",
-)
-
-print(tx.tx_hash)
-```
-
-### Generic Contract Call
-
-```python
-tx = xian.send_tx(
-    contract="currency",
-    function="approve",
-    kwargs={"to": "spender", "amount": 100},
-    mode="commit",
-)
-```
-
-### Approval Helper
-
-```python
-tx = xian.approve(
-    contract="con_dex",
-    token="currency",
-    amount=500,
-    mode="commit",
-)
-```
-
-## Contract Deployment
-
-Public non-system contract deployments must use names that start with `con_`.
-Names must be lowercase ASCII with digits and underscores only, and they are
-capped by the runtime submission rules.
-
-```python
-code = '''
-balances = Hash(default_value=0)
-
-@construct
-def seed():
-    balances[ctx.caller] = 1000
-
-@export
-def transfer(to: str, amount: decimal):
-    assert amount > 0, "Amount must be positive"
-    assert balances[ctx.caller] >= amount, "Insufficient balance"
-    balances[ctx.caller] -= amount
-    balances[to] += amount
-'''
-
-tx = xian.deploy_contract(
-    name="con_my_token",
-    source=code,
-    mode="commit",
-)
-```
-
-`deploy_contract(...)` is the app-facing source deployment helper.
-`submit_contract(...)` remains the lower-level public submission call. Both
-submit source; the node derives Xian VM IR from that source.
-
-See `references/contract-patterns.md` for quick snippets. For writing a new
-contract from a product spec, use the `xian-contract` skill when available.
+Use `xian.deploy_contract(name="con_example", source=source, args=constructor_args,
+mode="commit")`. The lower-level `submit_contract` takes `code` instead of
+`source`. Use lowercase ASCII user names beginning with `con_` and only
+letters, digits or underscores. The node compiles the source. Check the
+receipt and verify the deployed source and constructor state before use.
 
 ## Indexed Data
 
 These methods are the right choice when the node is running with BDS/indexed
-reads enabled.
+reads enabled. The snippets use an open client and the public wallet address.
 Use DEX candle `market_id` values reported by the indexer, often pair id values;
 do not invent token-pair strings.
 
 ```python
 blocks = xian.list_blocks(limit=20)
 block = xian.get_block(100)
-indexed_tx = xian.get_indexed_tx("ABC123...")
-sender_txs = xian.list_txs_by_sender(wallet.public_key, limit=50)
+indexed_tx = xian.get_indexed_tx(tx_hash)
+sender_txs = xian.list_txs_by_sender(address, limit=50)
 contract_txs = xian.list_txs_by_contract("con_dex", limit=50)
 events = xian.list_events("con_pairs", "Swap", limit=25)
-state_history = xian.get_state_history("currency.balances:some_address", limit=25)
-dev_rewards = xian.get_developer_rewards(wallet.public_key)
+state_history = xian.get_state_history(f"currency.balances:{address}", limit=25)
+dev_rewards = xian.get_developer_rewards(address)
 token_contracts = xian.get_token_contracts(limit=20)
-token_balances = xian.get_token_balances(wallet.public_key, include_zero=False)
-dex_candles = xian.list_dex_candles(market_id="7", interval="1m", limit=100)
+token_balances = xian.get_token_balances(address, include_zero=False)
+dex_candles = xian.list_dex_candles(market_id=market_id, interval="1m", limit=100)
 ```
 
-## Async Pattern
+For restartable event processing, start with `after_id=0`, process in
+ascending order and checkpoint only committed work on that index. A live
+`watch_blocks()` subscription can miss blocks during disconnects. Check
+`get_bds_status()` and index coverage before interpreting missing history.
+
+## Async reads
 
 ```python
 import asyncio
-from xian_py import XianAsync, Wallet
+from xian_py import XianAsync
 
-async def main():
-    wallet = Wallet()
-    async with XianAsync("http://127.0.0.1:26657", wallet=wallet) as xian:
-        balance, status = await asyncio.gather(
-            xian.get_balance(wallet.public_key),
-            xian.get_node_status(),
+async def inspect_async(rpc, address):
+    async with XianAsync(rpc) as xian:
+        return await asyncio.gather(
+            xian.get_balance(address), xian.get_node_status()
         )
-
-        tx = await xian.send_tx(
-            contract="currency",
-            function="transfer",
-            kwargs={"to": "recipient", "amount": 3},
-            mode="commit",
-        )
-
-        receipt = await xian.wait_for_tx(tx.tx_hash)
-        return balance, status, receipt
-
-asyncio.run(main())
 ```
 
-## Event and Block Watching
-
-```python
-for block in xian.watch_blocks():
-    print(block.height, block.block_hash)
-```
-
-For contract events, prefer indexed polling with `list_events(...)` and an
-`after_id` cursor when you need restart-safe consumers.
-
-## SDK Guidance
-
-- Prefer `mode="checktx", wait_for_tx=True` or `mode="commit"` for writes that
-  feed a later step.
-- Prefer `estimate_chi(...)` over hardcoding chi values. Omitting `chi` makes
-  the SDK supply the simulated chi plus a fixed 2-chi margin
-  (`chi_to_supply(estimate_chi(...)["estimated"])`, capped at 200,000 chi; an
-  estimate above the cap is refused). The margin covers a transaction landing
-  in between that makes the call one chi dearer; execution charges only the
-  chi used, so it costs nothing. Pass that value when supplying chi yourself.
-  A transaction whose state changed more than that after the estimate can
-  fail with `Out of chi.`; estimate again and resubmit. A chain caps one
-  transaction at `max_tx_chi` (200,000 chi by default) in every fee mode and
-  rejects a larger `chi_supplied` at CheckTx; the block cap (500,000 by
-  default) counts supplied chi, so oversupplying also shrinks block capacity.
-- On paid networks the balance must cover `chi_supplied / chi_rate`; for a
-  `currency.transfer` the amount plus that reservation must fit the balance.
-  `chi_rate` (chi per XIAN) is chain state, read it with
-  `xian.get_state("chi_cost", "S", "value")` instead of hardcoding it; only a
-  validator governance vote changes it.
-- Simulation runs with at most the chain's `max_tx_chi`, so a transaction that
-  needs more fails in simulation rather than after submission.
-- With current `xian-runtime-types`, `str()` of a returned `ContractingDecimal`
-  is plain fixed-point text
-  (`1000`, not `1E+3`) and format specs such as `f"{amount:.2f}"` work.
-- Prefer helper clients (`token()`, `contract()`, `events(...)`,
-  `state_key(...)`) and helpers such as `approve(...)` when they fit.
-- Prefer indexed APIs for analytics, explorers, and bots.
-- Treat `get_contract_source(...)` as original contract source and
-  `get_contract_ir(...)` as Xian VM IR.
-- Use uv for Python dependency and command examples. Do not recommend Poetry or
-  manual virtualenv setup for current Xian Python repos.
+Await async writes and inspect the same submission fields. Keep one nonce
+owner per account and chain when multiple tasks share a signer.
 
 ## Resources
 
