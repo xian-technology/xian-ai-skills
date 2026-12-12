@@ -50,6 +50,9 @@ def inspect_account(address, rpc="http://127.0.0.1:37000"):
   export and returns its result. `simulate` returns the full simulation.
   Caller-sensitive reads use the client wallet’s identity. Without a wallet,
   the SDK uses a fresh identity, which can change fees or permission checks.
+- For repeated calls, bind `token = xian.contract("currency")` and use
+  `token.call("balance_of", address=address)`. Pass an explicit `kwargs`
+  dictionary for export arguments that collide with SDK options.
 - Use `get_contract_source(name)` for the submitted source and
   `get_contract_ir(name)` for the compiled representation.
 

@@ -104,9 +104,9 @@ uv run --script tests/check_skills.py
 python3 -m unittest discover -s tests
 ```
 
-The first command checks discovery metadata, catalog coverage, links within
-each standalone folder and Python example syntax. The second exercises the
-operator helpers. Verify changed workflows against the owning repositories.
+The first command checks discovery metadata, prompt names, catalog coverage,
+links within each standalone folder and Python and shell example syntax.
+The second exercises the operator helpers. Verify changed workflows against the owning repositories.
 A syntax check cannot confirm an SDK signature, contract admission or a
 successful transaction.
 

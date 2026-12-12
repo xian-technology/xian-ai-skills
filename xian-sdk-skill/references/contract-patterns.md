@@ -7,6 +7,7 @@ Current contract snippets for Xian smart contracts written in Python.
 - [Basic Token](#basic-token)
 - [Access Control](#access-control)
 - [Pausable Contract](#pausable-contract)
+- [Upgradeable Router Pattern](#upgradeable-router-pattern)
 - [State Patterns](#state-patterns)
 - [Event Logging](#event-logging)
 - [Time-based Logic](#time-based-logic)
@@ -105,6 +106,7 @@ def only_owner():
 @export
 def transfer_ownership(new_owner: str):
     only_owner()
+    assert new_owner != "", "Owner required"
     owner.set(new_owner)
 ```
 
@@ -134,6 +136,43 @@ def unpause():
     only_owner()
     paused.set(False)
 ```
+
+## Upgradeable Router Pattern
+
+A downstream contract sees the router as its immediate caller. Expose a
+specific operation instead of forwarding arbitrary user-selected functions
+with that authority. Here the owner chooses a trusted balance provider.
+Check its source and behavior before selecting it. An export check alone
+cannot establish trust.
+
+```python
+owner = Variable()
+implementation = Variable()
+
+def select_provider(name: str):
+    assert name != ctx.this, "Recursive provider"
+    assert importlib.has_export(name, "balance_of"), "Missing balance_of"
+    implementation.set(name)
+
+@construct
+def seed(impl_contract: str):
+    owner.set(ctx.caller)
+    select_provider(impl_contract)
+
+@export
+def upgrade(new_impl: str):
+    assert ctx.caller == owner.get(), "Only owner"
+    select_provider(new_impl)
+
+@export
+def balance_of(address: str):
+    provider = importlib.import_module(implementation.get())
+    return provider.balance_of(address=address)
+```
+
+Deploy the provider first. Test an owner change of provider, an unauthorized
+upgrade and a target missing the export. Verify that a rejected upgrade
+preserves the prior result.
 
 ## State Patterns
 

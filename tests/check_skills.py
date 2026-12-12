@@ -4,6 +4,7 @@
 # ///
 """Validate the copyable skill packages without executing examples or fetching URLs."""
 
+import subprocess
 import unittest
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -29,6 +30,12 @@ def local_links(tokens):
                     yield unquote(url.path)
 
 
+def pages():
+    for entry in SKILLS:
+        for page in entry.parent.rglob("*.md"):
+            yield entry.parent, page, MARKDOWN.parse(page.read_text())
+
+
 class SkillPackages(unittest.TestCase):
     def test_catalog(self):
         links = local_links(MARKDOWN.parse((ROOT / "README.md").read_text()))
@@ -52,22 +59,34 @@ class SkillPackages(unittest.TestCase):
                 self.assertTrue(fields["description"].strip())
                 self.assertTrue(body.strip())
 
-    def test_standalone_links(self):
-        for entry in SKILLS:
-            for page in entry.parent.rglob("*.md"):
-                for link in local_links(MARKDOWN.parse(page.read_text())):
-                    with self.subTest(page=page, link=link):
-                        target = (page.parent / link).resolve()
-                        self.assertTrue(target.is_relative_to(entry.parent), "outside skill")
-                        self.assertTrue(target.is_file(), "missing resource")
+                config = entry.parent / "agents/openai.yaml"
+                if config.exists():
+                    interface = yaml.safe_load(config.read_text()).get("interface", {})
+                    if "default_prompt" in interface:
+                        self.assertRegex(interface["default_prompt"], rf"\${name}(?![a-z0-9-])")
 
-    def test_python_examples_compile(self):
-        for entry in SKILLS:
-            for page in entry.parent.rglob("*.md"):
-                for token in MARKDOWN.parse(page.read_text()):
-                    if token.type == "fence" and token.info == "python":
-                        with self.subTest(page=page, line=token.map[0] + 1):
-                            compile(token.content, str(page), "exec")
+    def test_standalone_links(self):
+        for folder, page, tokens in pages():
+            for link in local_links(tokens):
+                with self.subTest(page=page, link=link):
+                    target = (page.parent / link).resolve()
+                    self.assertTrue(target.is_relative_to(folder), "outside skill")
+                    self.assertTrue(target.is_file(), "missing resource")
+
+    def test_examples_parse(self):
+        for _, page, tokens in pages():
+            for token in tokens:
+                if token.type != "fence":
+                    continue
+                with self.subTest(page=page, line=token.map[0] + 1):
+                    if token.info == "python":
+                        compile(token.content, str(page), "exec")
+                    elif token.info in ("bash", "sh"):
+                        result = subprocess.run(
+                            [token.info, "-n"], input=token.content, text=True,
+                            capture_output=True, env={}, timeout=5,
+                        )
+                        self.assertEqual(result.returncode, 0, result.stderr)
 
 
 if __name__ == "__main__":
