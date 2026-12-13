@@ -359,7 +359,7 @@ security, lotteries with value, validator selection, or secret generation.
 ## Limits And Metering
 
 For the selected build, check `xian_vm_core.runtime_info("xian_vm_v2")`.
-The following limits target `xvm-execution-17`, `xvm-gas-8` and
+The following limits target `xvm-execution-18`, `xvm-gas-8` and
 `xian-admission-9`. Verify them against the deployed revision.
 
 - execution depth (recursion plus cross-contract reentry): 128 frames
