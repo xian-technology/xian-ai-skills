@@ -359,14 +359,14 @@ security, lotteries with value, validator selection, or secret generation.
 ## Limits And Metering
 
 For the selected build, check `xian_vm_core.runtime_info("xian_vm_v2")`.
-The following limits target `xvm-execution-18`, `xvm-gas-8` and
+The following limits target `xvm-execution-19`, `xvm-gas-8` and
 `xian-admission-9`. Verify them against the deployed revision.
 
 - execution depth (recursion plus cross-contract reentry): 128 frames
 - max hash dimensions: 16
 - max storage key size (whole key, UTF-8): 511 bytes
 - max contract source submission size: 128 KiB
-- max aggregate write capacity per transaction: 128 KiB
+- metered writes must total less than 128 KiB across the transaction, including nested constructors and event fields
 - max `range(...)` / sequence repetition length: 131,072 entries
 - max binary allocation / string repetition size: 128 KiB
 - with metering enabled, the entry function's encoded return value must be

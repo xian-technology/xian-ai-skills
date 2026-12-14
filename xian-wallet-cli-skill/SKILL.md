@@ -18,7 +18,9 @@ requesting approval, signing and broadcasting are distinct actions.
   `xian-wallet --json --network PROFILE network check`.
 - Keep at least one profile once one has been saved. To remove the active
   profile, select a different saved profile with `network use NAME` first.
-- `account list` and `receive NAME` return public addresses. `balance`,
+- `account list` shows local addresses offline. `receive NAME` checks the
+  selected network through a synced node. On strict networks, register the
+  hybrid account and verify control of its keys before accepting funds. `balance`,
   `portfolio`, `activity --refresh`, and `incoming` read wallet activity.
   `incoming` scans pages of indexed token events. Follow `next_offset`.
 - Operate from a separate agent wallet home. The vault, password files,
