@@ -70,7 +70,9 @@ roster, private peers, and a signed release with an immutable image digest.
 Generate the networking key with `xian-malachite keygen --output network.key`.
 A validator uses a separate signing identity. For a strict genesis use
 `xian-malachite keygen --suite ml_dsa_65 --output validator.key` for local
-signing, or enroll a remote signer on its own host.
+signing, or enroll a remote signer on its own host. Pass private seed files
+directly (mode 0600). Keep the prepared configuration and stores inside the
+mounted home without symlinks.
 
 ```bash
 xian node malachite prepare --home "$NODE_HOME" --moniker "$MONIKER" \

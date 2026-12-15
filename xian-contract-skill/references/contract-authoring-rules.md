@@ -172,8 +172,11 @@ Rules:
 - `Hash` supports at most 16 key dimensions.
 - Hash key components must not contain `:` or `.`.
 - The whole storage key (`contract.hash:key1:key2`, UTF-8 bytes) must be at
-  most 511 bytes. A write with a longer key fails the transaction; a lookup
-  with a longer key finds nothing.
+  most 511 bytes. Longer full keys fail on write and read as missing if
+  the hash component fits. Exceeding the key or prefix rendering limit
+  fails the transaction even on reads and scans.
+- `Variable.set(None)` deletes the value. A local `get()` immediately returns
+  the declared default. A foreign read returns `None`.
 - A `Variable` holding a dict supports `update(...)`; one holding a list
   supports `append`, `extend`, `insert`, `remove`, `clear` and `pop`. Item
   access on the `Variable` itself is not supported: `get()`, change the copy,
@@ -359,7 +362,7 @@ security, lotteries with value, validator selection, or secret generation.
 ## Limits And Metering
 
 For the selected build, check `xian_vm_core.runtime_info("xian_vm_v2")`.
-The following limits target `xvm-execution-19`, `xvm-gas-8` and
+The following limits target `xvm-execution-20`, `xvm-gas-8` and
 `xian-admission-9`. Verify them against the deployed revision.
 
 - execution depth (recursion plus cross-contract reentry): 128 frames
