@@ -65,6 +65,11 @@ Leave a requested running network available and report the RPC and home.
 
 ## Prepare and deploy a node
 
+Use matching source builds for rehearsals. Verify that the node supports
+`peer-keygen` and that the CLI prepare help lists both peer options below.
+For deployment, require an approved release supporting the same commands
+and execution policy. Keep historical state with its matching image.
+
 Agree on the exact bytes and SHA-256 of the genesis, the initial validator
 roster, private peers, and a signed release with an immutable image digest.
 Generate the networking key with `xian-malachite keygen --output network.key`.
@@ -74,17 +79,27 @@ signing, or enroll a remote signer on its own host. Pass private seed files
 directly (mode 0600). Keep the prepared configuration and stores inside the
 mounted home without symlinks.
 
+Generate an independent transport seed for each node with
+`xian-malachite peer-keygen --output "$PEER_TLS_KEY"`. Exchange only
+public peer IDs and `peer_tls_pin` values via an authenticated channel.
+Enroll both directions before connecting. For each host, set
+`PEER_ROSTER` to a JSON file listing trusted remote peers only. Each
+array entry needs `peer_id`, `pin` (64 hex digits) and, for relay access,
+`relay` (private IP and port). Keep the transport seed private and
+separate from networking and signing seeds.
+
 ```bash
 xian node malachite prepare --home "$NODE_HOME" --moniker "$MONIKER" \
   --genesis "$GENESIS" --genesis-sha256 "$GENESIS_SHA256" \
   --private-ip "$PRIVATE_IP" --network-key "$NETWORK_KEY" \
+  --peer-tls-key "$PEER_TLS_KEY" --peer-roster "$PEER_ROSTER" \
   --peer "$CONSENSUS_PEER" --relay-peer "$TRANSACTION_PEER"
 ```
 
 Use a new home path. The private IP must be RFC 1918. Supply the consensus
 peer as a multiaddress and the relay peer as `IP:port`. Compare the returned
-chain ID, genesis digest, peer ID and validator address with the approved
-inventory. The role also checks the signed manifest digest, workflow identity
+chain ID, genesis digest, peer ID, `peer_tls_pin`, `config_sha256` and validator address with the
+approved inventory. The role also checks the signed manifest digest, workflow identity
 and issuer. The bundled CometBFT key script is for historical deployments.
 
 This prepares a replica. Add `--validator-key` for a local validator or

@@ -61,21 +61,21 @@ when a platform or publishing step fails.
 
 ## Prepare, validate, then tag
 
-The orchestrator is the preferred tagging tool, but inspect its current
-implementation before `apply`. It currently checks input refs **before**
-creating metadata commits and does not wait for the new commits' CI or for
-registry publication. An initial green check is not sufficient for a version
-commit that `apply` would create afterward.
+Use the same channel and unit selection for each phase. Confirm the
+installed orchestrator lists `prepare` and `verify` before proceeding.
+Stop if it can create untested commits while tagging.
 
-1. Prepare version metadata, required dependency changes and lockfiles first.
-   Use existing sync helpers or edit the owning files; do not assume a `prepare`
-   CLI subcommand exists. Align Python, Cargo, npm, extension/Expo/Android
-   versions and build numbers where the repo's release contract requires them.
-2. Validate each affected repo, commit and push the preparation changes.
-3. Wait for required validations on the **exact commit to be tagged**. Require
-   clean `main` matching `origin/main` for a new release. Missing or pending
-   checks block tagging. Use the latest applicable attempt of each required
-   validation; retain failed publication attempts as recovery history.
+1. With approval for local preparation, run
+   `python3 scripts/release_orchestrator.py prepare` from `xian-stack`.
+   Inspect the local commits in the printed order. Check sibling pins and
+   consumer locks, including DEX automation even though it receives no tag.
+   Review the two Rust wheel locks and checksums for the final contracting
+   SHA. Check any independently released packages separately.
+2. Validate each affected repo and push only approved preparation changes.
+3. Wait for validation on the **exact commit to be tagged**. Rerun the
+   plan and run `python3 scripts/release_orchestrator.py verify`. Require
+   clean `main` matching `origin/main`. A changed provider SHA requires
+   new downstream pins and checks.
 4. Recheck the selected plan against the ledger. Apply only ready units using
    the orchestrator's supported selection controls (currently `--skip-unit`).
    All metadata synchronization for those units must already be a no-op;

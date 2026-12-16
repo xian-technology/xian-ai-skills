@@ -28,5 +28,23 @@ jobs:
       - name: Check standalone skills and examples
         run: uv run --script tests/check_skills.py
 
+      - name: Check out the CLI parser
+        uses: actions/checkout@v7
+        with:
+          repository: xian-technology/xian-cli
+          ref: 9d511dc7bf6b1b41e1350cb2dcb78297351833c8
+          path: .inputs/xian-cli
+          persist-credentials: false
+
+      - name: Check out the CLI runtime types
+        uses: actions/checkout@v7
+        with:
+          repository: xian-technology/xian-contracting
+          ref: d69425f803bc11e30ed6d5ce75c02b12cff92bd4
+          path: .inputs/xian-contracting
+          persist-credentials: false
+
       - name: Test operator helpers
+        env:
+          XIAN_WORKSPACE: ${{ github.workspace }}/.inputs
         run: python3 -m unittest discover -s tests
