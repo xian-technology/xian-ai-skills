@@ -43,7 +43,9 @@ allowance. Invalidate stale reviews on account or network changes. Test
 cancellation, a switch while waiting and duplicate submissions. Distinguish
 signing from broadcasting. On a lost response keep the hash, reconcile the
 original receipt and respect SDK nonce quarantine. Only a successful receipt
-confirms execution. Label local activity separately from indexed history.
+confirms execution. Treat the native response `tx already exists in mempool`
+as pending. Follow the original hash through finalization and test receipt
+recovery after a disconnect. Label local activity separately from indexed history.
 
 ## Browser Wallet Model
 
@@ -121,6 +123,12 @@ Use:
 
 - RPC for real wallet operations and liveness
 - dashboard URL for human explorer links
+
+For a CLI Malachite localnet, take `nodes[].rpc_url` and `chain_id` from
+`xian network localnet status --home "$HOME_DIR"`. Its first RPC normally
+uses port 37000. The browser wallet's loopback default uses port 26657.
+A phone's loopback reaches the phone itself. Use an approved connection
+to the development host and check the selected chain before enabling writes.
 
 If a user reports "Node unreachable," validate the RPC endpoint first. A valid
 dashboard URL does not make the wallet operational by itself.

@@ -31,7 +31,7 @@ provider can also change the dependent plans. Recheck the entire result.
 
 The orchestrator models the shared contracting packages, SDKs, ABCI, CLI,
 linter, browser wallet and stack. Inspect other repos' actual workflows as
-well. The terminal and mobile wallets, contracting hub, DEX, DEX automation,
+well. The terminal and mobile wallets, Xian Hub (`xian-hub-web`), DEX, DEX automation,
 MCP server and WebAssembly VM have independent release paths. Confirm
 publishing destinations in each workflow. Private packages and source-only crates
 may deliberately have no registry release.
@@ -110,7 +110,7 @@ Python wheel publication fails.
 | Python SDK, ABCI, CLI, linter | PyPI and GitHub releases |
 | JS SDK | Coordinated `@xian-tech/*` npm packages and GitHub release |
 | Browser wallet | `@xian-tech/wallet-core` npm package and extension assets |
-| Mobile, contracting hub, DEX, automation, MCP server | Their existing GitHub release assets; inspect workflows for precise formats |
+| Mobile, Xian Hub, DEX, automation, MCP server | Their existing GitHub release assets; inspect workflows for precise formats |
 | Stack | Container images and release evidence; run last |
 
 For the WebAssembly VM, verify a published, non-draft `vm-core-v<VERSION>`
@@ -144,6 +144,11 @@ install paths are available. Recheck any standalone install path after publicati
   only where they were a bridge to that release; refresh locks and standalone
   tests, README instructions and Docker references together. Preserve deliberate
   historical pins, especially migration tooling, and the exempt fork.
+- Check the signed stack recipe against the selected `xian-abci` commit,
+  including the Malachite version and Cargo lock digest. Compare the selected
+  build’s `xian_vm_core.runtime_info("xian_vm_v2")` with the intended execution,
+  transaction admission, compiler and gas revisions. Preserve the matching
+  runtime for historical state.
 - Refresh stack component refs and localnet product/CLI pins after the selected
   source commits are final. Review embedded network release manifests and the
   release hygiene in `MAINNET_LAUNCH_PLAN.md`; updating pins does not authorize

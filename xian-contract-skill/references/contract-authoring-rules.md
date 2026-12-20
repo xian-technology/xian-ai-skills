@@ -362,7 +362,7 @@ security, lotteries with value, validator selection, or secret generation.
 ## Limits And Metering
 
 For the selected build, check `xian_vm_core.runtime_info("xian_vm_v2")`.
-The following limits target `xvm-execution-20`, `xvm-gas-8` and
+The following limits target `xvm-execution-21`, `xvm-gas-8` and
 `xian-admission-9`. Verify them against the deployed revision.
 
 - execution depth (recursion plus cross-contract reentry): 128 frames
@@ -376,6 +376,13 @@ The following limits target `xvm-execution-20`, `xvm-gas-8` and
   smaller than 128 KiB
 
 Execution costs use raw meter units (`execution_chi = raw // 1000 + 5`).
+For metered transactions, revision 21 applies the governed `__chi_minimums`
+to both successful and failed calls. Before any unused-chi charge, take the
+maximum of execution chi, `min_tx_chi` and
+`ceil(signed_wire_bytes / bytes_per_chi)`. Fresh genesis sets those two
+parameters to 250 and 16 respectively. A supplied budget below the minimum
+fails admission. Use the actual signer and nonce when simulating.
+
 On paid transactions the receipt’s `chi_used` includes half the unused
 supply rounded down. Use the simulation for sizing and the receipt for
 accounting.
@@ -401,7 +408,7 @@ including with metering disabled.
 
 Budget limits: the chain's genesis fee policy caps one transaction at
 `max_tx_chi` (200,000 chi by default) and one block at `max_block_chi`
-(500,000, counted over supplied chi); the VM never runs a V2 transaction past
+(3,000,000 by default, counted over supplied chi); the VM never runs a V2 transaction past
 1,000,000 chi. Clients supply the simulated chi plus a fixed 2-chi margin.
 
 Practical guidance:

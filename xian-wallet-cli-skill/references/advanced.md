@@ -72,5 +72,8 @@ down. Expiry of the outer approval cannot revoke a copied native record.
   submission using its existing signed bytes.
 - Restore with `account restore-backup COPY --private-out WALLET` and use
   `private status WALLET` to scan committed notes and reconcile local receipts.
+  On a `pending_checkpoint` error, retry sync after the next block commits.
+  The sampled state can require its successor header. A first-block pin
+  identifies the network but cannot authenticate arbitrary RPC responses.
   Existing `shielded` scripting commands retain integer atomic amounts. One
   XIAN equals 100,000,000 atoms.

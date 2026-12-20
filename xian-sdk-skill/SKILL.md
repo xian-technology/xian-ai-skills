@@ -54,6 +54,11 @@ def inspect_account(address, rpc="http://127.0.0.1:37000"):
         return status.network, status.latest_block_height, balance
 ```
 
+On a current build, `status.version`, `status.signing` and
+`status.validator_info` describe the native node and its local signing role.
+Treat missing `catching_up` as unknown. Check `/ready` separately and
+verify the expected chain ID before relying on the endpoint.
+
 - `xian.get_state("currency", "approvals", owner, spender)` reads a composite
   key. `xian.state_key("currency", "balances", address).get()` reads one key.
 - `xian.call("currency", "balance_of", {"address": address})` simulates an
@@ -105,8 +110,10 @@ maximum 4294967295). Never print a mnemonic or embed private keys in source.
 ## Estimate, then submit only the authorized call
 
 Use the same chain, sender, kwargs and nonce for the estimate and signed
-call. For a quote, return the estimate and stop. Here the two functions
-take an open client already bound to the reviewed account and network.
+call. For a quote, return the estimate and stop. This example assumes a
+single serialized sender and an open client bound to the reviewed account
+and network. Keep the approved inputs unchanged. Requote if the nonce
+changes. A quote does not reserve a nonce.
 
 ```python
 from decimal import Decimal
@@ -114,10 +121,15 @@ from xian_py import chi_to_supply
 
 def quote_transfer(xian, recipient, amount_text):
     args = {"to": recipient, "amount": Decimal(amount_text)}
-    estimate = xian.estimate_chi("currency", "transfer", args)
-    return args, chi_to_supply(estimate["estimated"])
+    nonce = xian.refresh_nonce()
+    estimate = xian.estimate_chi("currency", "transfer", args, nonce=nonce)
+    if estimate["simulation"].get("status") != 0:
+        raise RuntimeError("Transfer simulation failed")
+    return args, nonce, chi_to_supply(estimate["estimated"])
 
-def submit_reviewed_transfer(xian, args, approved_chi):
+def submit_reviewed_transfer(xian, args, reviewed_nonce, approved_chi):
+    if xian.refresh_nonce() != reviewed_nonce:
+        raise RuntimeError("Requote and review the new nonce")
     return xian.send_tx(
         contract="currency", function="transfer", kwargs=args,
         chi=approved_chi, mode="checktx", wait_for_tx=True,
@@ -129,6 +141,10 @@ def submit_reviewed_transfer(xian, args, approved_chi):
   2 chi, caps at 200,000 and rejects estimates above that SDK limit. Check
   the selected chain’s `max_tx_chi` and `max_block_chi` as well. Blocks
   count supplied chi. An explicit `chi` overrides automatic sizing.
+- Revision 21 applies the governed `__chi_minimums` before the unused-chi
+  charge. Fresh defaults are the greater of 250 chi and one chi per started
+  16 bytes of the signed transaction. Keep the actual signer and envelope
+  in the estimate. A budget below the minimum fails admission.
 - Paid transactions reserve `chi_supplied / chi_rate` XIAN. Add the amount
   for a native transfer. Read the rate with
   `xian.get_state("chi_cost", "S", "value")`. Paid execution also charges
@@ -153,6 +169,13 @@ A hash mismatch raises `RpcError`. Use the local hash in
 state and re-estimate before any authorized retry. Keep a pending result
 pending when a bounded wait expires.
 
+With current admission rules, the first nonce can be 0 through 1,023.
+Each later nonce must increase by 1 through 1,024 in block order. Committing
+a higher nonce invalidates lower pending ones even on execution failure.
+Let the SDK coordinate automatic submissions. An explicit nonce bypasses
+its automatic reservation checks. Resolve `NonceReservationError` using
+the original hash before continuing.
+
 ## Deploy tested source
 
 Use `xian.deploy_contract(name="con_example", source=source, args=constructor_args,
@@ -161,7 +184,17 @@ mode="commit")`. The lower-level `submit_contract` takes `code` instead of
 letters, digits or underscores. The node compiles the source. Check the
 receipt and verify the deployed source and constructor state before use.
 
-## Indexed Data
+## Finalized blocks and indexed data
+
+On current Malachite builds, `get_block(height)` can read retained
+committed history when the BDS route is disabled. A missing indexed row
+does not trigger this fallback. The SDK and `watch_blocks()` report the
+post-execution `app_hash`. The raw header at that height carries the
+previous state commitment. Lookup by hash requires BDS.
+
+For indexed reads verify `get_bds_status()` first. Require a running worker,
+`index_ready` true, `db_status == "ok"`, no alerts and zero lag with the
+indexed height equal to the observed chain tip. Node sync alone is insufficient.
 
 These methods are the right choice when the node is running with BDS/indexed
 reads enabled. The snippets use an open client and the public wallet address.
@@ -208,4 +241,4 @@ owner per account and chain when multiple tasks share a signer.
 - [xian-tech-py on PyPI](https://pypi.org/project/xian-tech-py/)
 - [xian-technology/xian-py](https://github.com/xian-technology/xian-py)
 - [xian-technology/xian-contracting](https://github.com/xian-technology/xian-contracting)
-- [xian docs](https://docs.xian.org)
+- [Python SDK guide](https://github.com/xian-technology/xian-docs-web/blob/main/tools/xian-py.md)

@@ -14,7 +14,11 @@ requesting approval, signing and broadcasting are distinct actions.
 
 - Use the user's selected network profile. Put global flags such as
   `--network PROFILE`, `--home PATH`, and `--json` before the command.
-  The default network is loopback localnet. Verify an explicit profile with
+  The default RPC is `http://127.0.0.1:26657`. A CLI Malachite localnet
+  normally starts on port 37000. Read `nodes[].rpc_url` from localnet status.
+  For a new profile obtain the trusted chain ID and first block hash
+  independently and use `network add NAME URL --chain-id ID --first-block-hash HASH`.
+  Verify the chosen profile with
   `xian-wallet --json --network PROFILE network check`.
 - Keep at least one profile once one has been saved. To remove the active
   profile, select a different saved profile with `network use NAME` first.

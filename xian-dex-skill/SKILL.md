@@ -94,6 +94,12 @@ pair_created = xian.list_events("con_pairs", "PairCreated", limit=25)
 router_events = xian.list_events("con_dex", "ZeroFeeTraderUpdated", limit=25)
 ```
 
+For Python consumers on a current indexed node,
+`xian.event_page("con_pairs", "Swap", after_id=cursor, filters=fields)`
+returns `items`, `scanned_id` and `full`. Persist `scanned_id` after processing
+the page, including empty filtered pages. Continue while `full` is true.
+Check the BDS follower's verified height before treating a gap as inactivity.
+
 Without a cursor the MCP list is newest first. For durable replay start with
 `after_id=0` or the last committed BDS event ID. Process in ascending order.
 Commit `next_after_id` only after all effects are durable and `complete` is

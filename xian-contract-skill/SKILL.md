@@ -234,7 +234,10 @@ Compare the returned owner with the intended address. If the receipt is
 missing, reconcile the original hash before considering another submission.
 
 Omit `chi` so the SDK simulates the deployment and supplies the simulated chi
-plus a fixed 2-chi margin. An explicit
+plus a 2-chi margin up to the SDK cap. On revision 21, the metered
+minimum depends on the signed size and `__chi_minimums`. See
+[limits and metering](references/contract-authoring-rules.md#limits-and-metering).
+An explicit
 `chi` must stay within the chain's per-transaction cap (`max_tx_chi`, 200,000
 chi by default); CheckTx rejects anything larger.
 

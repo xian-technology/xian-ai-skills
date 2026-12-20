@@ -47,8 +47,11 @@ Use `xian network localnet` for development and `xian node malachite prepare`
 for private deployments. Use the corresponding `xian-deploy` playbooks for
 remote status, health, and rolling operations. Follow the [validator operations runbook](https://docs.xian.technology/node/validator-operations-runbook).
 
-Check the rendered home, the node's `/ready` endpoint, and the trusted chain
-ID before sending operator transactions. Keep validator signing material and
+Verify the rendered home and run
+`xian node health --node-url "$RPC" --expect-chain-id "$CHAIN_ID"` before
+sending operator transactions. Compare `validator_info`, `signing.expected`,
+session state and recent precommits with the active set. An isolated local
+observation cannot establish a slashable offense. Keep validator signing material and
 its durable journal together. For a stopped validator or a signer move,
 follow the [native recovery procedure](https://docs.xian.technology/node/recovery-plans#malachite-validator-signing-and-recovery).
 
@@ -77,7 +80,15 @@ Neither contract code nor a governed state patch can change the protected
 `__execution_policy` record. The fee policy (`__fee_policy`: fee mode and chi
 caps) is set in genesis and is outside every contract's writable namespace.
 
-Governed fee-policy changes must preserve a valid canonical `__fee_policy` object. The experimental native XIAN payment pool is bound at genesis. A generic state patch cannot install it or revive the retired verifier.
+Governed changes to `__fee_policy` must include the fee mode and both
+caps. The separate `__chi_minimums` record requires both positive integers
+`min_tx_chi` and `bytes_per_chi` (fresh defaults 250 and 16). A smaller
+`bytes_per_chi` raises the minimum for a given signed size. Check the
+largest account transition against its budget. The minimum must fit the
+effective transaction cap. Bundle related changes together and verify the
+new settings from the block after activation.
+
+The experimental native XIAN payment pool is bound at genesis. A generic state patch cannot install it or revive the retired verifier.
 
 ## Implementation Guidance
 
