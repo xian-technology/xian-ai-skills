@@ -16,9 +16,13 @@ examples on loopback or use a private inventory approved by its operators.
 ## Diagnose an existing node first
 
 Use the reported RPC URL. From this skill folder the bundled
-[status helper](scripts/node_status.py) prints the RPC result with `--json`.
+[status helper](scripts/node_status.py) shows sync, readiness, peer count and
+signing telemetry. A replica has no signing duties. A local or remote signer
+can be inactive outside the current validator set. Use `--json` for the
+unmodified `/status` result without additional probes.
 
 ```bash
+python3 scripts/node_status.py --rpc "$RPC"
 python3 scripts/node_status.py --rpc "$RPC" --json
 curl --fail --max-time 5 "$RPC/ready"
 ```

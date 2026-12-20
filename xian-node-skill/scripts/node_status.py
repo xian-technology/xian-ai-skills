@@ -4,7 +4,7 @@
 import argparse
 import json
 import sys
-from urllib.error import URLError
+from urllib.error import HTTPError
 from urllib.request import urlopen
 
 
@@ -22,9 +22,37 @@ def get_status(rpc_url: str) -> dict:
         raise SystemExit(1) from None
 
 
-def format_height(height: int) -> str:
-    """Format block height with commas."""
-    return f"{height:,}"
+def probe(rpc_url: str, endpoint: str) -> str:
+    """A missing probe must not hide a successful status read."""
+    try:
+        with urlopen(f"{rpc_url.rstrip('/')}/{endpoint}", timeout=5) as response:
+            result = json.load(response)["result"]
+        if endpoint == "ready":
+            return "Yes" if int(result["height"]) >= 0 else "Unknown"
+        return str(int(result["n_peers"]))
+    except HTTPError as error:
+        error.close()
+        if endpoint == "ready" and error.code == 503:
+            return "No"
+    except (OSError, KeyError, TypeError, ValueError):
+        pass
+    return "Unknown"
+
+
+def signing_summary(signing: dict) -> str:
+    mode = signing.get("mode", "Unknown")
+    if mode == "replica":
+        return mode
+    expected = {True: "expected", False: "inactive"}.get(
+        signing.get("expected"), "unknown"
+    )
+    session = {True: "up", False: "down"}.get(signing.get("session_up"), "unknown")
+    return (
+        f"{mode} ({expected}, session {session}), "
+        f"prevote {signing.get('last_prevote_height', '?')}, "
+        f"precommit {signing.get('last_precommit_height', '?')}, "
+        f"failures {signing.get('failures_total', '?')}"
+    )
 
 
 def main():
@@ -47,27 +75,27 @@ def main():
         print(json.dumps(status, indent=2))
         return
 
-    node_info = status["node_info"]
-    sync_info = status["sync_info"]
+    node = status.get("node_info") or {}
+    sync = status.get("sync_info") or {}
+    try:
+        current = int(sync["latest_block_height"])
+        identity = f"{node['moniker']} ({node['id'][:8]}...)"
+        network = node["network"]
+    except (KeyError, TypeError, ValueError):
+        parser.exit(1, "Could not read node identity or height from /status\n")
 
-    current = int(sync_info["latest_block_height"])
-    catching_up = sync_info["catching_up"]
-
-    print(f"Node:     {node_info['moniker']} ({node_info['id'][:8]}...)")
-    print(f"Network:  {node_info['network']}")
-    print(f"Height:   {format_height(current)}")
-    print(f"Syncing:  {'Yes' if catching_up else 'No'}")
-    print(f"Time:     {sync_info['latest_block_time']}")
-
-    if catching_up:
-        # Try to get peer info for max height estimation
-        try:
-            with urlopen(f"{args.rpc.rstrip('/')}/net_info", timeout=5) as resp:
-                net = json.load(resp)["result"]
-                peers = int(net["n_peers"])
-                print(f"Peers:    {peers}")
-        except (KeyError, TypeError, ValueError, URLError, TimeoutError):
-            pass
+    print(f"Node:     {identity}")
+    print(f"Network:  {network}")
+    print(f"Version:  {node.get('version', 'Unknown')}")
+    print(f"Height:   {current:,}")
+    print(f"Time:     {sync.get('latest_block_time') or 'Unknown'}")
+    syncing = {True: "Yes", False: "No"}.get(sync.get("catching_up"), "Unknown")
+    print(f"Syncing:  {syncing}")
+    print(f"Ready:    {probe(args.rpc, 'ready')}")
+    print(f"Peers:    {probe(args.rpc, 'net_info')}")
+    signing = status.get("signing")
+    if isinstance(signing, dict):
+        print(f"Signing:  {signing_summary(signing)}")
 
 
 if __name__ == "__main__":
