@@ -13,6 +13,13 @@ bundle is only a rehearsal input.
 | `abci_genesis` | The generated application state, including the system contracts, allocation and committed execution and fee policies. |
 | `abci_genesis.hash` | The computed root of the generated application state. |
 
+Check `__execution_policy` against the selected runtime. In the generated
+application records, verify `__fee_policy` and `__chi_minimums` independently.
+A fresh default development genesis uses paid metering, a 200,000 chi
+transaction cap and a 3,000,000 chi block cap. The minimum starts at 250 chi
+or one chi per started 16 signed bytes, whichever is greater. Verify current
+settings separately on an established chain where governance may have changed them.
+
 Use the exact file bytes for every node. The digest of the genesis file and
 the root of the application state are different checks. Do not edit the
 serialized state by hand. Generate and review new genesis bytes if the scope,

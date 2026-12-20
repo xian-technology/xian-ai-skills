@@ -19,9 +19,12 @@ private XIAN recovery scan the committed pool ledger on the validating node.
    system-only state changes.
 2. For indexed ABCI, call `get_bds_status()` (`/bds_status`) on the target RPC.
    A node with BDS disabled can return `Unknown query path: bds_status`.
-   Check `worker_running`, `height_lag`, `alerts`, and `indexed_height` before
-   relying on freshness. After a write, wait until the index reaches the
-   transaction's finalized block before expecting the indexed record.
+   Check the follower, database and verified index independently of node
+   readiness. For a strict CLI check use
+   `xian node health --node-url "$RPC" --expect-chain-id "$CHAIN_ID" --require-bds`.
+   Inspect `issues` and `bds` in the report. An unavailable index fails this
+   check, while ordinary node health can pass. For read-after-write, require
+   coverage of the transaction's finalized height.
 3. Check the GraphQL endpoint independently from the caller's network with a
    small query against the required schema. A BDS health response alone does
    not establish GraphQL reachability. If you use a separate indexed endpoint,
@@ -31,6 +34,8 @@ private XIAN recovery scan the committed pool ledger on the validating node.
 
 | Observation | Next check |
 | --- | --- |
+| `index_ready` false or absent | Verification is incomplete or unknown even if lag is zero. Check the follower's history and checkpoint. |
+| `worker_running` false or `db_status` other than `ok` | Check the follower and PostgreSQL independently. |
 | Missing `indexed_height` or `height_lag` | Coverage is unknown. Inspect alerts and database status. |
 | Positive lag | Compare successive heights and writer status. Bound the wait and report the last covered height. |
 | `indexed_height_ahead` | Lag can be zero. Verify database, genesis and RPC identity before consuming results. |
@@ -44,18 +49,41 @@ missing block range.
 
 ## Preferred Client Surface
 
-Prefer typed `xian-tech-py` methods. After confirming BDS is available on the
-RPC node, use its indexed ABCI reads. Replace the sample loopback URL
-with the BDS-enabled endpoint. This example requires a current index.
+Use matching current `xian-py` and node builds. The follower reads committed
+history. Monitor `spool_pending_count` and `spool_total_bytes` when diagnosing
+the spool. A legacy `queue_depth` value cannot establish progress.
+
+For a current read, use the same private RPC for both observations. This
+guard mirrors the CLI's strict index requirements. An older client or node
+missing the verification fields needs an upgrade before it can pass.
+
+```python
+def require_current_index(status, observed_height):
+    tip = status.current_block_height
+    if not (
+        status.worker_running is True
+        and getattr(status, "index_ready", None) is True
+        and getattr(status, "db_status", None) == "ok"
+        and status.alerts == []
+        and status.height_lag == 0
+        and type(observed_height) is int
+        and type(tip) is int
+        and status.indexed_height == tip >= observed_height > 0
+    ):
+        raise RuntimeError("Index freshness unconfirmed", status.indexed_height)
+```
+
+With the function above defined, replace the example RPC and addresses
+with those of the selected indexed replica and accounts.
 
 ```python
 from xian_py import Xian
 
 with Xian("http://127.0.0.1:37000") as xian:
-    status = xian.get_bds_status()
-    errors = [a["code"] for a in status.alerts if a.get("level") == "error"]
-    if errors or not status.worker_running or status.indexed_height is None or status.height_lag != 0:
-        raise RuntimeError("Index freshness unconfirmed", status.indexed_height, errors)
+    node = xian.get_node_status()
+    if node.catching_up is not False:
+        raise RuntimeError("Node sync unconfirmed")
+    require_current_index(xian.get_bds_status(), node.latest_block_height)
     blocks = xian.list_blocks(limit=20)
     txs = xian.list_txs_by_sender("sender_key", limit=50)
     events = xian.list_events("con_pairs", "Swap", limit=25)
@@ -94,15 +122,26 @@ checkpoint transaction and event position. Resume with its new ID or replay
 from an earlier verified point and deduplicate. A transaction can emit more
 than one event.
 
+For filtered replay on a current node use
+`page = xian.event_page("con_pairs", "Swap", filters=fields, after_id=cursor)`.
+Process `page.items` and persist `page.scanned_id` after the effects are durable.
+A page with no matches can still advance this cursor. Continue scanning while
+`page.full` is true. Keep the same filters and index. Unsupported nodes raise
+an error instead of silently widening this query.
+
 The SDK tries indexed ABCI first and can fall back to GraphQL for
 `list_events` and `get_events_for_tx`. When using MCP `dex_list_events` across multiple
 event sources, commit the returned cursor only when `complete` is true.
 
 ## Optional PostGraphile Endpoint
 
-Get the GraphQL URL from the operator of the indexed database. Native localnet
-RPC and the Malachite deployment role do not provision PostGraphile. The
-optional Stack PostGraphile service uses `http://127.0.0.1:5000/graphql`
+Get the GraphQL URL from the operator of the indexed database. A default
+localnet provides RPC only. The `xian-deploy` [indexer profile](https://github.com/xian-technology/xian-deploy/blob/main/roles/xian_malachite/PROFILES.md#dedicated-indexer)
+provisions a BDS replica with PostgreSQL 18. It can also run the separately
+pinned PostGraphile image. Check the proxy's `/readyz` and a bounded query.
+Keep the database private.
+
+The optional Stack PostGraphile service uses `http://127.0.0.1:5000/graphql`
 when configured locally. `/graphiql` is its browser UI.
 
 Set `XIAN_GRAPHQL` for the MCP server or pass the query URL to the Python SDK:

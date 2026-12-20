@@ -7,7 +7,9 @@ the examples.
 
 Run `python3 -m unittest discover -s tests` from the repository root.
 
-The node status tests use simulated RPC responses. The preparation example
-runs through the CLI parser using sibling `xian-cli` and `xian-contracting`
+The status tests use simulated RPC responses. The BDS test exercises the
+documented freshness guard against healthy, stale and unverified indexes.
+The operator examples use the actual CLI parsers without invoking handlers.
+They require sibling `xian-cli` and `xian-contracting`
 checkouts. Set `XIAN_WORKSPACE` to their parent directory to require this
 check when working outside the sibling layout.

@@ -8,6 +8,8 @@ the agent works from current Xian workflows instead of stale
 repo-era guidance.
 
 The [node skill](xian-node-skill/SKILL.md) includes a read-only status helper.
+For automation use `xian node health` with the expected chain ID. Add
+`--require-bds` when the caller depends on verified indexed history.
 Use `xian-malachite keygen` for networking keys and `xian keys validator generate`
 for a separate local signing key. Keep private seeds out of prompts and
 command-line arguments.
@@ -105,7 +107,7 @@ python3 -m unittest discover -s tests
 
 The first command checks discovery metadata, prompt names, catalog coverage,
 links within each standalone folder and Python and shell example syntax.
-The second exercises the operator helpers. Verify changed workflows against the owning repositories.
+The second tests operator commands, node diagnostics and index readiness. Verify changed workflows against the owning repositories.
 A syntax check cannot confirm an SDK signature, contract admission or a
 successful transaction.
 

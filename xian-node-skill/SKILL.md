@@ -1,6 +1,6 @@
 ---
 name: xian-node
-description: Run and diagnose native Xian Malachite localnets, prepare and deploy validators or replicas, verify readiness and recover certified state using xian-tech-cli, xian-stack and xian-deploy.
+description: Run and diagnose native Xian Malachite localnets, prepare and deploy validators or replicas, check health, peers and disk growth, preview pruning and verify certified snapshots using xian-tech-cli, xian-stack and xian-deploy.
 ---
 
 # Xian Node Skill
@@ -15,11 +15,25 @@ examples on loopback or use a private inventory approved by its operators.
 
 ## Diagnose an existing node first
 
-Use the reported RPC URL. From this skill folder the bundled
-[status helper](scripts/node_status.py) shows sync, readiness, peer count and
-signing telemetry. A replica has no signing duties. A local or remote signer
-can be inactive outside the current validator set. Use `--json` for the
-unmodified `/status` result without additional probes.
+Use the RPC of one node and the independently expected chain ID. With
+the current CLI, run these read-only commands. In a source workspace,
+prefix `xian` with `uv run --project xian-cli`.
+
+```bash
+xian node status --node-url "$RPC" --expect-chain-id "$CHAIN_ID"
+xian node peers --node-url "$RPC"
+xian node health --node-url "$RPC" --expect-chain-id "$CHAIN_ID"
+```
+
+Read `healthy` and `issues`. **Use health for automation.** Status can exit
+successfully during an outage. Health exits nonzero for failed checks.
+Add `--require-bds` to health for an indexed endpoint. Otherwise the index
+is informational. These probes are sequential and can cross block boundaries.
+
+Without the CLI, run the [status helper](scripts/node_status.py) from this
+folder. It displays the latest height, readiness, peers and signing activity.
+Use `--json` for the unmodified `/status` result without additional probes.
+The helper is diagnostic and does not enforce the CLI's health policy.
 
 ```bash
 python3 scripts/node_status.py --rpc "$RPC"
@@ -35,13 +49,21 @@ curl --fail --max-time 5 "$RPC/ready"
   Compare successive heights and inspect both processes’ logs before
   restarting. Check peer connectivity, signing service and available voting
   power if the entire network has stopped advancing.
+- Check `signing.expected` and `validator_info` before diagnosing signing.
+  A replica has no signing duties. A configured signer can be inactive.
+  An active validator needs a live session. Health flags a stall after more
+  than ten committed heights since the later of its last local precommit
+  and `expected_since_height`. Confirm voting and connectivity independently
+  before drawing conclusions about penalties. A single validator can have
+  zero peers.
 - For an index-only gap on a ready node check `/bds_status` via ABCI.
   Preserve the consensus stores. A missing indexed record cannot establish
   that a transaction failed.
 
 ## Start a development localnet
 
-Use matching sibling checkouts of `xian-cli`, `xian-stack`, `xian-abci`,
+Use a POSIX host with Python 3.14, uv and Rust 1.98 or newer. Use
+matching sibling checkouts of `xian-cli`, `xian-stack`, `xian-abci`,
 `xian-configs`, `xian-contracting`, and `xian-py`. Run from the workspace root
 with a fresh home. For an existing localnet skip initialization.
 The Python package is `xian-tech-cli` and its command is `xian`.
@@ -55,12 +77,19 @@ uv run --project xian-cli xian network localnet status --home ./malachite-dev
 uv run --project xian-cli xian network localnet logs --home ./malachite-dev --node 0
 ```
 
-The default localnet creates four validators. Its first RPC is normally
-`http://127.0.0.1:37000`. Use the reported RPC URL rather than assuming a port
-when `--port-offset` was supplied. Use `--nodes 1` for an isolated development
-node. At initialization, `--genesis-profile strict` enables hybrid accounts
-and ML-DSA-65 validator keys. The `matrict` profile also enables the experimental
-private pool. Keep generated keys and homes out of version control.
+Check `ready`, `chain_id` and `nodes[].rpc_url`. The default chain is
+`xian-malachite-local-1` with four validators at loopback ports 37000,
+37003, 37006 and 37009. For concurrent networks choose distinct homes,
+`--chain-id` and `--port-offset` at initialization. Use `--nodes 1` for one.
+The operator CLI's default port 26657 differs from the localnet ports.
+
+The default `standard` profile is for loopback development. Choose
+`--genesis-profile strict` for hybrid accounts, ML-DSA-65 validators and
+authenticated peer transport. The `matrict` profile adds the experimental
+private pool. Both require paid metering. Keep generated homes, keys and
+`founder_account_file` private. Check the committed fee policy when
+diagnosing admission. Changing the initializer environment cannot change a
+running chain.
 
 Use the same RPC with the CLI client, SDKs or `xian-dashboard --rpc-url`.
 Stop a disposable network after testing with
@@ -101,6 +130,13 @@ xian node malachite prepare --home "$NODE_HOME" --moniker "$MONIKER" \
   --peer "$CONSENSUS_PEER" --relay-peer "$TRANSACTION_PEER"
 ```
 
+For a new profiled host, add `--metrics` to the preparation command.
+Select the [deployment profile](https://github.com/xian-technology/xian-deploy/blob/main/roles/xian_malachite/PROFILES.md)
+in inventory. Choose `validator` for a signer, `rpc` for a serving replica,
+`archive` for full history or `indexer` for a BDS replica. Pin both
+`node.json` and `app/config/xian.toml` digests. Restrict consensus and app
+metrics (26660 and 9108) to private monitoring.
+
 Use a new home path. The private IP must be RFC 1918. Supply the consensus
 peer as a multiaddress and the relay peer as `IP:port`. Compare the returned
 chain ID, genesis digest, peer ID, `peer_tls_pin`, `config_sha256` and validator address with the
@@ -116,7 +152,15 @@ operations. Keep RPC loopback-bound on validators and use a replica for
 application traffic. Keep each active validator's private key, signing journal,
 and consensus state together and run one signer per validator.
 
-Run `playbooks/deploy.yml` from `xian-deploy` for initial deployment.
+For an existing network use the [reviewed peer rollout](https://github.com/xian-technology/xian-deploy/blob/main/docs/PEER_ROSTER.md).
+Its planner takes the whole roster including the target, with `ip` and a
+boolean `relay`. The preparation roster above has a different shape. Review
+and independently approve the candidate digest. Use `playbooks/peer-roster.yml`
+one host at a time with the quorum check. Peer trust and voting membership
+are separate.
+
+From `xian-deploy`, bootstrap a new host with `playbooks/bootstrap.yml`
+before `playbooks/deploy.yml`.
 Use `upgrade.yml` for an approved configuration or digest and `restart.yml`
 for the installed one. Check readiness between hosts. On Linux validators
 verify `chronyc tracking` and `chronyc sources -v`. The role requires external
@@ -141,9 +185,56 @@ synchronization and estimated clock error at most 250 ms.
 - Configure `[bds].rpc_url` in the application `config/xian.toml` to index
   committed history from the authorized node. Use the BDS skill for index
   maintenance. BDS is independent of consensus recovery.
-- For a stopped replica, use the native `prune-history` operation from the
-  recovery runbook. Preserve history required to verify evidence and rebuild
-  indexes.
+
+### Verify a certified snapshot
+
+For export use a stopped non-signing source at height H and a separate
+stopped archival witness with the certified successor at H+1. Use
+`xian snapshot export` with `--witness-home` or transfer a witness file
+created by `xian snapshot witness`. For scheduled catalogs, `snapshot publish`
+rehearses installation before rotating entries.
+
+Use the authenticated checkpoint values and a fresh, stopped replica.
+[Verification](https://github.com/xian-technology/xian-cli/blob/main/docs/SNAPSHOTS.md)
+rehearses installation in temporary storage.
+
+```bash
+xian snapshot verify --home "$REPLICA" --archive "$ARCHIVE" \
+  --chain-id "$CHAIN_ID" --height "$HEIGHT" --block-hash "$BLOCK_HASH" \
+  --app-hash "$APP_HASH" --sha256 "$ARCHIVE_SHA256"
+```
+
+Only for an approved installation, use `xian snapshot restore` with the same
+inputs. Provision required state patches, start the replica and verify
+health and finalized hashes against an independent node.
+
+### Inspect storage and plan retention
+
+Use a prepared node home, separate from a localnet's top-level directory.
+Measure growth with two samples from the same paths taken over time.
+
+```bash
+xian node storage --home "$NODE_HOME" > first.json
+# After a representative interval
+xian node storage --home "$NODE_HOME" --previous first.json
+```
+
+Archive retention is the default. Before any pruning, verify an independent
+archive covers blocks and receipts needed for recovery, evidence and BDS.
+For a **stopped non-signing replica**, inspect the store first. Before each
+preview or apply, launch a fresh application in a separate terminal with
+`xian-abci --malachite-home "$NODE_HOME/app" --socket "$SOCKET"` using the
+private `abci_addr` from `node.json`. The app exits on disconnect.
+
+```bash
+xian node inspect --home "$NODE_HOME"
+# Start the application on the configured socket before this preview
+xian node prune --home "$NODE_HOME" --retain-from "$HEIGHT" --dry-run
+```
+
+Review the proposed cutoff before any approved change. The
+[maintenance procedure](https://github.com/xian-technology/xian-cli/blob/main/docs/LIFECYCLE_CONTRACT.md#retention-and-manual-pruning)
+uses `--archive-confirmed` to apply and requires another inspection before restart.
 
 ## Validation and references
 

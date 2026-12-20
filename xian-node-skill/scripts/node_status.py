@@ -22,14 +22,23 @@ def get_status(rpc_url: str) -> dict:
         raise SystemExit(1) from None
 
 
-def probe(rpc_url: str, endpoint: str) -> str:
+def counter(value: object) -> int:
+    """Accept only native nonnegative integer counters and their RPC strings."""
+    if type(value) is int and value >= 0:
+        return value
+    if isinstance(value, str) and value.isascii() and value.isdecimal():
+        return int(value)
+    raise ValueError("Invalid RPC counter")
+
+
+def probe(rpc_url: str, endpoint: str, minimum_height: int = 1) -> str:
     """A missing probe must not hide a successful status read."""
     try:
         with urlopen(f"{rpc_url.rstrip('/')}/{endpoint}", timeout=5) as response:
             result = json.load(response)["result"]
         if endpoint == "ready":
-            return "Yes" if int(result["height"]) >= 0 else "Unknown"
-        return str(int(result["n_peers"]))
+            return "Yes" if counter(result["height"]) >= minimum_height else "No"
+        return str(counter(result["n_peers"]))
     except HTTPError as error:
         error.close()
         if endpoint == "ready" and error.code == 503:
@@ -39,14 +48,18 @@ def probe(rpc_url: str, endpoint: str) -> str:
     return "Unknown"
 
 
+def flag(value: object, yes: str, no: str, unknown: str = "unknown") -> str:
+    if value is True:
+        return yes
+    return no if value is False else unknown
+
+
 def signing_summary(signing: dict) -> str:
     mode = signing.get("mode", "Unknown")
     if mode == "replica":
         return mode
-    expected = {True: "expected", False: "inactive"}.get(
-        signing.get("expected"), "unknown"
-    )
-    session = {True: "up", False: "down"}.get(signing.get("session_up"), "unknown")
+    expected = flag(signing.get("expected"), "expected", "inactive")
+    session = flag(signing.get("session_up"), "up", "down")
     return (
         f"{mode} ({expected}, session {session}), "
         f"prevote {signing.get('last_prevote_height', '?')}, "
@@ -78,7 +91,7 @@ def main():
     node = status.get("node_info") or {}
     sync = status.get("sync_info") or {}
     try:
-        current = int(sync["latest_block_height"])
+        current = counter(sync["latest_block_height"])
         identity = f"{node['moniker']} ({node['id'][:8]}...)"
         network = node["network"]
     except (KeyError, TypeError, ValueError):
@@ -89,9 +102,9 @@ def main():
     print(f"Version:  {node.get('version', 'Unknown')}")
     print(f"Height:   {current:,}")
     print(f"Time:     {sync.get('latest_block_time') or 'Unknown'}")
-    syncing = {True: "Yes", False: "No"}.get(sync.get("catching_up"), "Unknown")
+    syncing = flag(sync.get("catching_up"), "Yes", "No", "Unknown")
     print(f"Syncing:  {syncing}")
-    print(f"Ready:    {probe(args.rpc, 'ready')}")
+    print(f"Ready:    {probe(args.rpc, 'ready', max(current, 1))}")
     print(f"Peers:    {probe(args.rpc, 'net_info')}")
     signing = status.get("signing")
     if isinstance(signing, dict):
