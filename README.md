@@ -29,6 +29,7 @@ flowchart LR
 Copy the relevant skill folders into your agent's skills directory:
 
 ```bash
+cp -r xian-hub-skill        /path/to/agent/skills/
 cp -r xian-sdk-skill        /path/to/agent/skills/
 cp -r xian-node-skill       /path/to/agent/skills/
 cp -r xian-dex-skill        /path/to/agent/skills/
@@ -74,6 +75,7 @@ integration and the contract skill for code that executes on chain.
 
 | Skill                                                       | Use it for                                                                                                                                  |
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`xian-hub-skill`](./xian-hub-skill/)                       | Find an existing Xian Hub package, inspect its dependencies and verify pinned sources or a complete release. |
 | [`xian-sdk-skill`](./xian-sdk-skill/)                       | Build applications on Xian with the current Python SDK (`xian-tech-py`): helper clients, tx submission, chi estimation, source deploy, indexed reads. |
 | [`xian-node-skill`](./xian-node-skill/)                     | Run native Malachite localnets, prepare and deploy validators and replicas, and verify readiness and recovery. |
 | [`xian-dex-skill`](./xian-dex-skill/)                       | Work with the current Xian DEX: quote through `con_dex`, single-pair flows via `con_dex_helper`, LP-token-backed liquidity, indexed event reads. |

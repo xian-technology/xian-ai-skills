@@ -19,13 +19,18 @@ deployed exports, use `xian-tech-py`. Compiler or VM changes belong in
    - invariants and failure messages
    - events that wallets, indexers, or bots should consume
    - time, randomness, cross-contract, or token-standard needs
-2. Consult the [authoring rules](references/contract-authoring-rules.md) for
+2. Before starting a new implementation, search Xian Hub by purpose and
+   contract name when available. Use `hub_search_packages` and `hub_get_release`
+   or the Hub catalog. Compare the whole release and its dependencies with
+   the spec. Reuse a matching pin or change the owning source. Explain any
+   gap that warrants a new implementation. The `xian-hub` skill covers verification.
+3. Consult the [authoring rules](references/contract-authoring-rules.md) for
    supported syntax, storage limits, events and cross-contract calls.
    For a minimum custody period, use the [successor anchor pattern](references/contract-authoring-rules.md#time-lock).
    An idle chain’s first timestamp can predate the deposit.
-3. Write the smallest explicit contract that satisfies the spec.
-4. Write local tests with `ContractingClient` before adding deployment code.
-5. If the user needs deployment, use source-backed deployment through
+4. Write the smallest explicit contract that satisfies the spec.
+5. Write local tests with `ContractingClient` before adding deployment code.
+6. If the user needs deployment, use source-backed deployment through
    `xian-py` and do not introduce public RPC defaults.
 
 ## Contract Shape

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Xian Hub"
+  short_description: "Find and verify Xian contract packages for reuse"
+  default_prompt: "Use $xian-hub to find an existing Xian package and verify its release before integrating it."

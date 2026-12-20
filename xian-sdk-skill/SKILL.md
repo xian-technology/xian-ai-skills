@@ -26,6 +26,16 @@ compatibility, `--extra app` for application helpers or `--extra compile`
 for offline compiler inspection to the sync command as needed. Execute your
 script with `uv run --project xian-py --no-sync python your_script.py`.
 
+## Integrate a Hub package
+
+For reusable contracts, inspect `hub_get_release` or the Xian Hub catalog.
+Pin the package version and manifest hash. For a bundle, verify its files
+with the `xian-hub` skill and run `xian contract bundle validate contract-bundle.json`
+from the extracted directory. Respect member order, optional roles and platform
+dependencies. Before calling an existing deployment, compare its source on
+the selected chain with the pinned member. A listing alone gives no evidence
+that the contract is deployed there.
+
 ## Read without signing
 
 Use the operator’s RPC or the URL reported by localnet status. A fresh
