@@ -14,8 +14,8 @@ optional, read-only GraphQL API over that index. Consensus, transaction
 submission and native pool verification work without either service. For
 private XIAN recovery scan the committed pool ledger on the validating node.
 
-1. Use Malachite's Comet-compatible RPC for node status and direct ABCI state or contract reads for
-   authoritative current values. A caught-up BDS index can still omit
+1. Use Malachite RPC for node status. Read current state and contract values
+   directly via ABCI. A caught-up BDS index can still omit
    system-only state changes.
 2. For indexed ABCI, call `get_bds_status()` (`/bds_status`) on the target RPC.
    A node with BDS disabled can return `Unknown query path: bds_status`.

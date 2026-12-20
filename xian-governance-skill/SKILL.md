@@ -125,6 +125,3 @@ Run `make release-safety` for repository checks plus the native release suite.
 Review phase reports under `.artifacts/localnet-e2e/<run-id>/`. The generated
 network and its keys are disposable and must stay private. Use the exported
 public proof when sharing results.
-
-Use the [historical CometBFT playbooks](https://github.com/xian-technology/xian-deploy/tree/main/playbooks/archive/cometbft)
-only for archived deployments that were provisioned with that engine.

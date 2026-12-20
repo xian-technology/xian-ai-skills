@@ -8,7 +8,7 @@ description: Run and diagnose native Xian Malachite localnets, prepare and deplo
 Use `xian network localnet` for development and `xian node malachite prepare`
 for private operator deployments. The Rust node orders and certifies blocks.
 A separate Xian application process executes transactions and serves application
-queries over its Unix socket. SDKs use the node's Comet-compatible RPC.
+queries over its Unix socket. SDKs use the node's RPC.
 
 The `mainnet` manifest in `xian-configs` is a draft launch rehearsal. Keep
 examples on loopback or use a private inventory approved by its operators.
@@ -74,10 +74,11 @@ Agree on the exact bytes and SHA-256 of the genesis, the initial validator
 roster, private peers, and a signed release with an immutable image digest.
 Generate the networking key with `xian-malachite keygen --output network.key`.
 A validator uses a separate signing identity. For a strict genesis use
-`xian-malachite keygen --suite ml_dsa_65 --output validator.key` for local
-signing, or enroll a remote signer on its own host. Pass private seed files
-directly (mode 0600). Keep the prepared configuration and stores inside the
-mounted home without symlinks.
+`xian keys validator generate --validator-key-type ml_dsa_65 --out-dir ./private`
+for a new local signing key. Compare `validator_public_key_hex` with the
+approved roster. Protect the seed file with mode 0600. For a remote signer,
+enroll the key on the signer host. Keep the prepared configuration and
+stores inside the mounted home without symlinks.
 
 Generate an independent transport seed for each node with
 `xian-malachite peer-keygen --output "$PEER_TLS_KEY"`. Exchange only
@@ -100,9 +101,9 @@ Use a new home path. The private IP must be RFC 1918. Supply the consensus
 peer as a multiaddress and the relay peer as `IP:port`. Compare the returned
 chain ID, genesis digest, peer ID, `peer_tls_pin`, `config_sha256` and validator address with the
 approved inventory. The role also checks the signed manifest digest, workflow identity
-and issuer. The bundled CometBFT key script is for historical deployments.
+and issuer.
 
-This prepares a replica. Add `--validator-key` for a local validator or
+This prepares a replica. Add `--validator-key ./private/validator.key` for a local validator or
 `--remote-signer-public-key` for a separately enrolled signer. Transfer the
 home privately and use the matching `xian-deploy` inventory and playbooks.
 Deploy the initial validator group together so it can reach quorum. Use the
@@ -147,4 +148,3 @@ Use `make localnet-e2e LOCALNET_E2E_SUITE=full` for the full native suite.
 
 - [Localnet guide](https://docs.xian.technology/node/malachite-localnet)
 - [Native deployment role](https://github.com/xian-technology/xian-deploy/tree/main/roles/xian_malachite)
-- [Historical CometBFT CLI workflows](https://github.com/xian-technology/xian-cli#historical-cometbft-workflows)

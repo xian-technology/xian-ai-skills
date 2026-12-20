@@ -105,7 +105,7 @@ established, replay an overlapping range or restart at zero and reconcile
 against committed receipts before enabling trades.
 
 For a bounded low-latency wait, `dex_wait_live_event(contract, event, ...)`
-subscribes directly to finalized transaction events on Malachite's Comet-compatible RPC and does not need
+subscribes to finalized transaction events through Malachite RPC without
 BDS. Start the wait before the transaction or external activity you expect to
 observe. It is intentionally non-durable: disconnects, process restarts, and
 events finalized before subscription can be missed, and it returns no replay

@@ -7,13 +7,10 @@ dropped into coding agents (Codex, Claude Code, and similar tools) so
 the agent works from current Xian workflows instead of stale
 repo-era guidance.
 
-The repo contains skill documentation and small operator helper scripts.
-Use the native node's `xian-malachite keygen` for Malachite deployments.
-The historical CometBFT validator-key helper creates private output files
-with mode `0600` on POSIX systems and refuses symlink destinations,
-including with `--force`.
-To reuse a seed, pass `--private-key-file /path/to/private-seed.txt`; keep that
-file private. The seed itself must not be placed in command-line arguments.
+The [node skill](xian-node-skill/SKILL.md) includes a read-only status helper.
+Use `xian-malachite keygen` for networking keys and `xian keys validator generate`
+for a separate local signing key. Keep private seeds out of prompts and
+command-line arguments.
 
 ## Skill Consumption Flow
 
@@ -55,7 +52,7 @@ integration and the contract skill for code that executes on chain.
 - **Current workflows only.** Skills track the current package names
   (`xian-tech-py`, `xian-tech-cli`), current contract patterns
   (`con_*` naming, `LogEvent`, current XSC001 shape), and current
-  operator surfaces (manifests, profiles, BDS snapshots).
+  operator surfaces (manifests, prepared homes, BDS snapshots).
 - **uv for Python.** Python repos and examples use `uv sync`, `uv run`,
   `uv add`, or `uv tool install`. Do not recommend Poetry, Pipenv, ad hoc
   virtualenv setup, or direct package-manager rewrites in these skills.
