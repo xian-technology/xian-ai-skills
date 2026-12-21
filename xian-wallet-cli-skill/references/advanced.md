@@ -15,7 +15,7 @@
 
 - `x402 quote URL --from SENDER --to PAYEE --asset currency --max-amount AMOUNT
   --settlement CONTRACT --out offer.json` pins the chain, resource, payee,
-  settlement contract and payment ceiling. For another XSC-006 token, use
+  settlement contract and payment ceiling. For another XSC-002 token, use
   its exact contract name as `--asset` and quote the maximum in that token.
   Confirm the buyer has approved that asset before signing.
 - Ask the owner or trusted signer to review and approve the exact offer with
