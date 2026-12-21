@@ -49,9 +49,9 @@ recovery with `account submit-transition`. The owner generates its fresh keys
 offline with `account change-keys`, approves rotation or recovery with the
 current recovery credential or master, and confirms the committed record.
 Save and verify the encrypted replacement master. Keep the master, active backup and
-password on the owner's machines. Agent grants, message signing and external
-permits use classical credentials. Never downgrade a hybrid sender to make
-those workflows work.
+password on the owner's machines. Agent grants and message signing use
+classical credentials. XSC-002 permits and x402 payments use the active
+hybrid credentials. Never downgrade a hybrid sender to make a workflow work.
 
 ## Request a specific approval
 
