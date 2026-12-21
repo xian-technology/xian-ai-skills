@@ -362,8 +362,12 @@ security, lotteries with value, validator selection, or secret generation.
 ## Limits And Metering
 
 For the selected build, check `xian_vm_core.runtime_info("xian_vm_v2")`.
-The following limits target `xvm-execution-21`, `xvm-gas-8` and
-`xian-admission-9`. Verify them against the deployed revision.
+The following limits target `xvm-execution-22`, `xvm-gas-8` and
+`xian-admission-10`. Verify them against the deployed revision.
+
+For signed approvals use `crypto.verify_account(owner, message, signature)`.
+It checks both registered active signatures at the current epoch. Bind the
+chain, contract, terms, deadline and nonce, and consume the nonce on success.
 
 - execution depth (recursion plus cross-contract reentry): 128 frames
 - max hash dimensions: 16

@@ -13,11 +13,11 @@
 
 ## x402
 
-- `x402 quote URL --from SENDER --to PAYEE --asset TOKEN --max-amount AMOUNT
+- `x402 quote URL --from SENDER --to PAYEE --asset currency --max-amount AMOUNT
   --settlement CONTRACT --out offer.json` pins the chain, resource, payee,
   settlement contract and payment ceiling.
 - Ask the owner or trusted signer to review and approve the exact offer with
-  `x402 approve`. The agent can relay it with
+  `x402 approve offer.json --active-backup FILE --out payment.json`. The agent can relay it with
   `x402 submit offer.json payment.json --out response.data`.
   Recover from an uncertain HTTP response using the same signed payment ID.
   Approval grants for token transfers do not cover x402 permits.
