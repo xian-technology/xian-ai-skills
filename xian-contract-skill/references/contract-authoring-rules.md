@@ -44,7 +44,9 @@ Allowed in normal contract code:
 - top-level `def`
 - `return`
 - lists, dicts, tuples, list comprehensions, subscripts, and ordinary slices
-- module-level `import some_contract` for non-stdlib modules
+- module-level `import some_contract` for non-stdlib modules; the name must
+  be a valid contract name (`E026`) and not the contract itself (`E027`, checked
+  at deployment)
 
 Forbidden or unsafe:
 
@@ -112,7 +114,8 @@ Rules:
 - at most one `@construct`
 - at most one decorator per function
 - helper functions are top-level and undecorated
-- every `@export` argument must be annotated
+- every `@export` argument must be annotated; `*args: T` / `**kwargs: T`
+  check each extra argument as `T`
 - V2 export names and named parameters, including keyword-only arguments,
   follow `[A-Za-z][A-Za-z0-9_]*` on the wire (`E025`). Avoid underscores at
   either end of identifiers in expressions (`E002`).
