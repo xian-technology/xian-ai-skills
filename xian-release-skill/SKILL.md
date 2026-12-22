@@ -29,12 +29,17 @@ for example `python3 scripts/release_orchestrator.py --skip-unit xian-stack
 plan --no-fetch`. The selection excludes only the named units. Skipping a
 provider can also change the dependent plans. Recheck the entire result.
 
-The orchestrator models the shared contracting packages, SDKs, ABCI, CLI,
-linter, browser wallet and stack. Inspect other repos' actual workflows as
-well. The terminal and mobile wallets, Xian Hub (`xian-hub-web`), DEX, DEX automation,
-MCP server and WebAssembly VM have independent release paths. Confirm
-publishing destinations in each workflow. Private packages and source-only crates
-may deliberately have no registry release.
+The orchestrator plans the core packages in release order. Plain `plan` also
+lists the independently released apps and the websites. For each one it shows
+unreleased changes, outdated version ranges and the packages that must be live
+first. It never tags an app. Confirm publishing destinations in each workflow.
+Private packages and source-only crates may deliberately have no registry
+release.
+
+A request to release everything covers the core packages, every listed app and
+the repos marked "released by hand" (`xian-bridge`, `xian-deploy`,
+`xian-tg-bot`). Name those three in the plan before you start, so the user can
+object. The exempt `xian-intentkit` fork stays out.
 
 Record the intended units, versions, immutable source SHAs, dependency edges,
 tag names and publishing destinations in the release record. Track
@@ -95,12 +100,25 @@ use an immutable-tag backfill when supported; see the recovery reference.
 
 ## Publish in dependency order
 
-Use the actual dependency graph, including extras and build inputs. The usual
-order is shared contracting packages → contracting → Python SDK/ABCI/linter/JS
-SDK → CLI/wallets/apps → stack. Independent ready units can run concurrently;
-a consumer must wait for its required provider artifacts, not just their tags.
-For example, a compiler release is not complete when npm succeeds but its
-Python wheel publication fails.
+Follow the order that `plan` prints. Independent ready units can run
+concurrently. A consumer waits until its providers are live on PyPI or npm; a
+pushed tag is not enough. For example, the DEX release installs from PyPI and
+fails while contracting is still building. A compiler release is not complete
+when npm succeeds but its Python wheel publication fails.
+
+The stack is the last core release. Bump and tag `xian-dex-automation` after
+it, because the stack pins that repo's commit. Release `xian-deploy` after the
+stack as well.
+
+After the packages are live, move the apps and websites to them:
+
+```bash
+python3 scripts/release_orchestrator.py align
+```
+
+`align` edits version ranges and lockfiles and commits nothing. Run each repo's
+own checks, update its pinned checkout revisions, then commit. Tests that name
+a VM or compiler revision can need the new value.
 
 | Repo or unit | Publishing surface |
 | --- | --- |
@@ -111,6 +129,7 @@ Python wheel publication fails.
 | JS SDK | Coordinated `@xian-tech/*` npm packages and GitHub release |
 | Browser wallet | `@xian-tech/wallet-core` npm package and extension assets |
 | Mobile, Xian Hub, DEX, automation, MCP server | Their existing GitHub release assets; inspect workflows for precise formats |
+| Bridge, deploy, Telegram bot | Tag and GitHub release by hand; no workflow and no assets |
 | Stack | Container images and release evidence; run last |
 
 For the WebAssembly VM, verify a published, non-draft `vm-core-v<VERSION>`
@@ -126,15 +145,11 @@ git diff --exit-code "vm-core-v$VERSION" "$SHA" -- packages ':!packages/xian-vm-
 Check whether a native VM bump suggested by the planner comes solely from
 the npm subtree. Resolve that scope before tagging either unit.
 
-Consumers may be prepared and tested against sibling sources while providers
-build. Publish them only after the provider versions required by their supported
-install paths are available. Recheck any standalone install path after publication.
-
 ## Keep pins coherent
 
-- Update direct requirements when the new provider is required, and regenerate
-  locks for changed sibling metadata. Check other affected repos even when they
-  do not publish; stale local-package versions break locked installs there too.
+- `prepare` raises both limits of every Xian range in the core repos, and
+  `align` does the same for apps and websites. Regenerate locks for changed
+  sibling metadata. Check repos outside both, such as the skills workflow.
 - Check the SDK’s compile, eth, hd and hybrid extras independently. Do not let a sibling checkout hide a missing registry dependency.
 - Resolve release manifests and workflow checkouts to immutable **released
   source** commits. A later infrastructure-only fix on `main` need not change
@@ -175,7 +190,16 @@ jobs. Do not invent an image digest before publication. Record the pending
 handoff and any investigation checkpoint needed for later work; see
 [recovery and handoff](references/recovery-and-handoff.md).
 
-A repo without a release workflow needs a supported release path before tagging;
-a manual publishing exception requires explicit user authorization. Do not
+The three repos released by hand need green main validation and a pushed
+annotated tag. Then create the release with short notes that name the changes,
+the operator steps and a compare link:
+
+```bash
+gh release create "v$VERSION" --repo "xian-technology/$REPO" --verify-tag \
+  --title "$REPO $VERSION" --notes-file "$NOTES"
+```
+
+Any other repo without a release workflow needs a supported release path before
+tagging, or explicit user authorization for a manual exception. Do not
 normalize IntentKit's upstream `0.0.0` version: its fork release flow injects
 release metadata independently.

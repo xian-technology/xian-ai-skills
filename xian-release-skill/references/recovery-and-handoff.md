@@ -8,7 +8,9 @@ release trains or asynchronous image handoffs.
 Separate the tag's source validation, artifact build and registry publication.
 Inspect the failing job and its first actionable error before retrying. A
 cancelled runner job with no steps can indicate an unavailable platform rather
-than a source failure. Verify platform support and architecture using current
+than a source failure. When GitHub reports "not acquired by Runner", rerun only
+the failed jobs with `gh run rerun <id> --failed` until a runner is free. Never
+use that rerun for a job that started and failed. Verify platform support and architecture using current
 [GitHub runner images documentation](https://github.com/actions/runner-images).
 Review the release matrix separately from ordinary main CI.
 
