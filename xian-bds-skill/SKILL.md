@@ -15,8 +15,8 @@ submission and native pool verification work without either service. For
 private XIAN recovery scan the committed pool ledger on the validating node.
 
 1. Use Malachite RPC for node status. Read current state and contract values
-   directly via ABCI. A caught-up BDS index can still omit
-   system-only state changes.
+   directly via ABCI. The index follows the chain with a delay. Changes the
+   chain makes itself have `origin_type` `system` and hash `SYSTEM_<height>`.
 2. For indexed ABCI, call `get_bds_status()` (`/bds_status`) on the target RPC.
    A node with BDS disabled can return `Unknown query path: bds_status`.
    Check the follower, database and verified index independently of node
