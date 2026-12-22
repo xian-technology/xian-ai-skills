@@ -157,7 +157,8 @@ validator membership, governance, and state patches:
 make localnet-e2e LOCALNET_E2E_SUITE=full
 ```
 
-Protocol upgrades have their own suite, `LOCALNET_E2E_SUITE=upgrade`.
+It includes a governed protocol upgrade. To run only that phase, use
+`LOCALNET_E2E_SUITE=upgrade`.
 
 Run `make release-safety` for repository checks plus the native release suite.
 Review phase reports under `.artifacts/localnet-e2e/<run-id>/`. The generated
