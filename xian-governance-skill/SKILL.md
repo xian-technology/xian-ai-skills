@@ -1,6 +1,6 @@
 ---
 name: xian-governance
-description: Diagnose Xian validator membership, bonding, delegation, penalties, weighted votes and state patches. Use for on-chain policy, proposal lifecycle and governance localnet tests.
+description: Diagnose Xian validator membership, bonding, delegation, penalties, weighted votes, state patches and protocol upgrades. Use for on-chain policy, proposal lifecycle and governance localnet tests.
 ---
 
 # Xian governance
@@ -17,12 +17,36 @@ the proposer’s yes vote and can finalize immediately.
 | --- | --- | --- |
 | Membership, policy, rewards | `validators.vote(proposal_id, vote)` with `"yes"` or `"no"` | `get_vote`, `get_vote_voter_snapshot`, resulting policy or active set |
 | Contract call or patch | `governance.vote(proposal_id, support)` with a boolean | `get_proposal`, then target state or `get_patch(patch_id)` |
+| Protocol upgrade or cancellation | `governance.vote(proposal_id, support)` with a boolean | `get_proposal` status after approval, then `/protocol_status` and `/execution_schedule` |
 
 Keep the contract name with each proposal ID. Read the stored weight snapshot,
 thresholds, expiry and status. Recomputing from today’s validator count can
 give a different result. A governed call executes on approval. For a patch,
 check the bundle hash, activation height and applicable delay before voting.
 Verify scheduling and read the changed state after the activation block.
+
+## Protocol upgrades
+
+An upgrade changes the execution rules at an agreed height without a new
+genesis. Follow [Protocol Upgrades](https://docs.xian.technology/node/upgrading#protocol-upgrades).
+
+- `propose_protocol_upgrade(protocol, components, activation_height, summary,
+  uri, emergency)` names a protocol number above the current one and exactly
+  eight component revisions. Take them from the approved release. The activation height must
+  leave the delay in `governance.metadata`: `min_upgrade_delay_blocks`, or
+  `emergency_upgrade_delay_blocks` for an emergency.
+- `propose_protocol_cancel(protocol, summary, emergency)` stops an upcoming
+  upgrade until `cancel_cutoff_blocks` before its activation height.
+- Approval does not prove success. The node checks the change at the end of
+  the approving block and sets the proposal status: `scheduled` or `refused`
+  for an upgrade, `applied` or `refused` for a cancellation. A cancelled
+  upgrade becomes `cancelled`. The refusal reason is only in the node log:
+  `protocol proposal {id} refused:`.
+- Before voting yes, confirm that validators can install a release that
+  supports the protocol in time. `upgrade_required` in `/protocol_status`
+  marks a node that cannot run the scheduled protocol. It stops after the
+  height before activation with `protocol stop:` and exit status 86. If more
+  than a third of the voting power stops, the chain halts until they upgrade.
 
 ## Diagnose an inactive validator
 
@@ -70,14 +94,15 @@ On-chain policy lives in the `xian-configs` system contracts:
   `claim_unbond`; reads include `get_active_validators`, `get_validator`,
   `get_policy_config`, `get_pending_candidates`, `get_delegation` and
   `get_pending_rewards`.
-- `governance`: state patches and governed contract calls
-  (`propose_state_patch`, `propose_contract_call`, `vote`, `get_patch`,
-  `is_patch_approved`).
+- `governance`: state patches, governed contract calls and protocol upgrades
+  (`propose_state_patch`, `propose_contract_call`, `propose_protocol_upgrade`,
+  `propose_protocol_cancel`, `vote`, `get_patch`, `is_patch_approved`).
 - `rewards`, `chi_cost`, `dao`: reward split, chi price and DAO treasury,
   changed only through `validators` votes.
 
 Neither contract code nor a governed state patch can change the protected
-`__execution_policy` record. The fee policy (`__fee_policy`: fee mode and chi
+`__execution_policy` record. Only the node changes it, by applying an approved
+protocol upgrade or cancellation. The fee policy (`__fee_policy`: fee mode and chi
 caps) is set in genesis and is outside every contract's writable namespace.
 
 Governed changes to `__fee_policy` must include the fee mode and both
@@ -131,6 +156,8 @@ validator membership, governance, and state patches:
 ```bash
 make localnet-e2e LOCALNET_E2E_SUITE=full
 ```
+
+Protocol upgrades have their own suite, `LOCALNET_E2E_SUITE=upgrade`.
 
 Run `make release-safety` for repository checks plus the native release suite.
 Review phase reports under `.artifacts/localnet-e2e/<run-id>/`. The generated
