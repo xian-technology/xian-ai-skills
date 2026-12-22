@@ -159,13 +159,19 @@ Rules:
 
 - `Variable`, `Hash`, `ForeignVariable`, `ForeignHash`, and `LogEvent` must be
   explicit module-level declarations. `Variable`, `Hash`, and `LogEvent` calls
-  are only accepted as the whole value of `name = X(...)` at module level
-  (`E022`).
+  are only accepted as the whole value of `name = X(...)` at module level,
+  outside `if` and loops (`E022`).
 - Tuple unpacking for ORM declarations is rejected.
 - Do not pass `contract=` or `name=` to `Variable`, `Hash`, or `LogEvent`; the
   compiler/runtime injects them.
 - Use keyword arguments only; positional, `*args`, and `**kwargs` arguments are
-  rejected (`E023`), except `LogEvent`'s positional event name and params.
+  rejected (`E023`), as are unknown options. `LogEvent` takes exactly an event
+  name and a params schema, positionally or as `event=` and `params=`.
+- Write annotations unquoted; containers are `list[T]`, `set[T]`,
+  `frozenset[T]` or `dict[K, V]` (`E016`, `E018`).
+- No statement after a line holding only `\` or after a form feed (`E028`); no
+  `break`/`continue` outside loops, `return` outside functions, or augmented
+  assignment to a tuple or list (`E029`).
 - `ForeignVariable`/`ForeignHash` need `foreign_contract=` and `foreign_name=`
   and reject `contract=`/`name=` (`E023`).
 - `ForeignVariable` and `ForeignHash` are read-only.
