@@ -35,6 +35,7 @@ cp -r xian-hub-skill        /path/to/agent/skills/
 cp -r xian-sdk-skill        /path/to/agent/skills/
 cp -r xian-node-skill       /path/to/agent/skills/
 cp -r xian-dex-skill        /path/to/agent/skills/
+cp -r xian-nft-skill        /path/to/agent/skills/
 cp -r xian-bds-skill        /path/to/agent/skills/
 cp -r xian-wallet-skill     /path/to/agent/skills/
 cp -r xian-wallet-cli-skill /path/to/agent/skills/
@@ -81,6 +82,7 @@ integration and the contract skill for code that executes on chain.
 | [`xian-sdk-skill`](./xian-sdk-skill/)                       | Build applications on Xian with the current Python SDK (`xian-tech-py`): helper clients, tx submission, chi estimation, source deploy, indexed reads. |
 | [`xian-node-skill`](./xian-node-skill/)                     | Run native Malachite localnets, prepare and deploy validators and replicas, and verify readiness and recovery. |
 | [`xian-dex-skill`](./xian-dex-skill/)                       | Work with the current Xian DEX: quote through `con_dex`, single-pair flows via `con_dex_helper`, LP-token-backed liquidity, indexed event reads. |
+| [`xian-nft-skill`](./xian-nft-skill/)                       | Mint pixel art from image files or programs into XSC-0005 collections, inspect tokens, and list or buy them. |
 | [`xian-bds-skill`](./xian-bds-skill/)                       | Check BDS and PostGraphile availability, query indexed history and DEX markets, and recover the index. |
 | [`xian-wallet-skill`](./xian-wallet-skill/)                 | Work with current browser and mobile wallets: provider approvals, wallet-owned swaps, activity, WalletConnect, network settings, and private payments. |
 | [`xian-wallet-cli-skill`](./xian-wallet-cli-skill/) | Use the terminal wallet, route exact approvals, enforce agent grants, and recover receipts. |
@@ -116,6 +118,7 @@ successful transaction.
 - [xian.org](https://xian.org)
 - [`xian-tech-py` on PyPI](https://pypi.org/project/xian-tech-py/)
 - [`xian-tech-cli` on PyPI](https://pypi.org/project/xian-tech-cli/)
+- [`xian-tech-nft` on PyPI](https://pypi.org/project/xian-tech-nft/)
 - [`xian-technology/xian-py`](https://github.com/xian-technology/xian-py)
 - [`xian-technology/xian-cli`](https://github.com/xian-technology/xian-cli)
 - [`xian-technology/xian-stack`](https://github.com/xian-technology/xian-stack)

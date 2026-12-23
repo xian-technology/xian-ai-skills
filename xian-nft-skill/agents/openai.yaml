@@ -1,0 +1,4 @@
+interface:
+  display_name: "Xian NFT"
+  short_description: "Mint pixel art as NFTs and trade them on Xian"
+  default_prompt: "Use $xian-nft to check this image, plan the mint, and mint it after I approve."
