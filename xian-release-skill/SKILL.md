@@ -46,8 +46,11 @@ per-destination completion and workflow URLs there as work proceeds. This lets
 a resumed run distinguish planned, tagged, published and failed units without
 creating another version for work already released.
 
-Choose patch/minor/major from the public changes since the matching unit tag.
-Use an appropriate pre-bumped source version when present. Check package-specific
+The entries under `Unreleased` in each package's `CHANGELOG.md` set the version
+and become the release notes. Compare them with the public changes since the
+matching unit tag, and correct the entries instead of the version. `plan` names
+packages without an entry, and `prepare` refuses them. The headings are in
+`xian-meta/docs/REPO_CONVENTIONS.md#changelog`. Check package-specific
 tag prefixes; the greatest semver tag in a multi-package or historical repo
 need not be the current release line. Avoid `--force-all` when resuming a train.
 
@@ -125,7 +128,9 @@ python3 scripts/release_orchestrator.py align
 ```
 
 `align` edits version ranges and lockfiles and commits nothing. Run each repo's
-own checks, update its pinned checkout revisions, then commit. Tests that name
+own checks and update its pinned checkout revisions. Set the version that `plan`
+names, run `python3 ../xian-meta/scripts/changelog.py release X.Y.Z` in the repo,
+then commit. Tests that name
 a VM or compiler revision can need the new value.
 
 | Repo or unit | Publishing surface |
@@ -138,7 +143,7 @@ a VM or compiler revision can need the new value.
 | Browser wallet | `@xian-tech/wallet-core` npm package and extension assets |
 | Mobile, Xian Hub, DEX, automation, MCP server | Their existing GitHub release assets; inspect workflows for precise formats |
 | Python client of the NFT site | `client-v<VERSION>` in `xian-nft` publishes `xian-tech-nft` to PyPI |
-| Bridge, deploy, Telegram bot | GitHub release without assets; the notes come from the annotated tag |
+| Bridge, deploy, Telegram bot | GitHub release without assets |
 | Stack | Container images and release evidence; run last |
 
 For the WebAssembly VM, verify a published, non-draft `vm-core-v<VERSION>`
@@ -199,14 +204,8 @@ jobs. Do not invent an image digest before publication. Record the pending
 handoff and any investigation checkpoint needed for later work; see
 [recovery and handoff](references/recovery-and-handoff.md).
 
-The bridge, deploy and Telegram bot workflows take the release notes from the
-annotated tag. Write short notes that name the changes, the operator steps and
-a compare link. The first line is the title of the tag, not part of the notes.
-
-```bash
-git tag -a "v$VERSION" --cleanup=whitespace -F "$NOTES"
-git push origin "v$VERSION"
-```
+Every release workflow takes its notes from the section of the version in
+`CHANGELOG.md` and stops before publishing when there is none.
 
 A repo without a release workflow needs a supported release path before
 tagging, or explicit user authorization for a manual exception. Do not
