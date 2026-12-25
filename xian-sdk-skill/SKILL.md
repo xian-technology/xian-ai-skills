@@ -80,7 +80,7 @@ v2 network use a registered hybrid signer. A service can use
 local configuration. Keep master and recovery credentials offline. Verify
 the committed record after creation or rotation. Do not retry an admission
 failure with another credential format.
-[Hybrid custody](https://github.com/xian-technology/xian-py#hybrid-account-custody)
+[Hybrid custody](https://github.com/xian-technology/xian-py/blob/main/docs/GUIDE.md#hybrid-account-custody)
 
 On a compatible classical network, `Wallet()` creates an unfunded account.
 `Wallet.from_mnemonic(phrase, account_index=n)` and
@@ -105,7 +105,7 @@ maximum 4294967295). Never print a mnemonic or embed private keys in source.
 - For a Xian–Solana bridge request, send `token_amount` as decimal text.
   Enforce the token's configured precision before converting Solana amounts
   to integer base units. Construct a Xian token transfer from the exact
-  human-unit amount. [Bridge API](https://github.com/xian-technology/xian-bridge#api)
+  human-unit amount. [Bridge API](https://github.com/xian-technology/xian-bridge/blob/main/docs/API.md)
 
 ## Estimate, then submit only the authorized call
 

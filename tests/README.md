@@ -1,15 +1,27 @@
-# Skill and helper tests
+# Tests
 
-Run `uv run --script tests/check_skills.py` for the standalone package checks.
-The script declares its YAML and Markdown parsers inline. It compiles Python
-examples and checks shell syntax with `bash -n` or `sh -n` without executing
-the examples.
+## Purpose
 
-Run `python3 -m unittest discover -s tests` from the repository root.
+Checks of the skills, and tests of the commands and helpers they contain.
 
-The status tests use simulated RPC responses. The BDS test exercises the
-documented freshness guard against healthy, stale and unverified indexes.
-The operator examples use the actual CLI parsers without invoking handlers.
-They require sibling `xian-cli` and `xian-contracting`
-checkouts. Set `XIAN_WORKSPACE` to their parent directory to require this
-check when working outside the sibling layout.
+## Contents
+
+- `check_skills.py` — checks metadata, links and the README table, compiles Python examples
+  and checks shell syntax with `bash -n` or `sh -n`, without running any example
+- `test_node_prepare.py` — runs the operator examples through the real CLI parsers, without
+  starting anything
+- `test_node_status.py` — the node status helper, with simulated RPC responses
+- `test_bds_example.py` — the freshness guard, against healthy, stale and unverified indexes
+
+## Notes
+
+Run both from the repo root:
+
+```bash
+uv run --script tests/check_skills.py
+python3 -m unittest discover -s tests
+```
+
+- `check_skills.py` declares its YAML and Markdown parsers itself.
+- The operator examples need sibling checkouts of `xian-cli` and `xian-contracting`. Outside
+  that layout, set `XIAN_WORKSPACE` to their parent directory to require the check.
