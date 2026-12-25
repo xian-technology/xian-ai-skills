@@ -101,8 +101,10 @@ gh api --paginate "repos/xian-technology/$REPO/commits/$SHA/check-runs?per_page=
 gh run list --repo "xian-technology/$REPO" --commit "$SHA" --limit 30
 ```
 
-Do not move an existing release tag to repair CI. Fix the relevant cause and
-use an immutable-tag backfill when supported; see the recovery reference.
+Do not move an existing release tag to repair CI; GitHub refuses it. Fix the
+relevant cause and use an immutable-tag backfill when supported; see the recovery
+reference. Restarting the failed jobs of a release keeps what is published and
+adds what is missing.
 
 ## Publish in dependency order
 
@@ -178,6 +180,9 @@ the npm subtree. Resolve that scope before tagging either unit.
   build’s `xian_vm_core.runtime_info("xian_vm_v2")` with the intended execution,
   transaction admission, compiler and gas revisions. Preserve the matching
   runtime for historical state.
+- GitHub actions are pinned to the commits in `xian-meta/action-pins.json`. To
+  move them, run `python3 ../xian-meta/scripts/action_pins.py update` and `sync`
+  before the train, never for one repo by hand.
 - Refresh stack component refs and localnet product/CLI pins after the selected
   source commits are final. Review embedded network release manifests and the
   release hygiene in `MAINNET_LAUNCH_PLAN.md`; updating pins does not authorize
