@@ -142,7 +142,7 @@ def submit_reviewed_transfer(xian, args, reviewed_nonce, approved_chi):
   `claim_unbond`, when you pass the contract and function), caps at 200,000 and rejects estimates
   above that SDK limit. Check the selected chain’s `max_tx_chi` and
   `max_block_chi` as well. Blocks count supplied chi. An explicit `chi` overrides automatic sizing.
-- Revision 21 applies the governed `__chi_minimums` before the unused-chi
+- The VM applies the governed `__chi_minimums` before the unused-chi
   charge. Fresh defaults are the greater of 250 chi and one chi per started
   16 bytes of the signed transaction. Keep the actual signer and envelope
   in the estimate. A budget below the minimum fails admission.

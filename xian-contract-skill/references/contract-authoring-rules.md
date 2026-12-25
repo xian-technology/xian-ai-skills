@@ -347,7 +347,8 @@ Rules and consequences:
 
 - `now` is consensus block time, not validator wall-clock time.
 - every transaction in the same block sees the same `now`
-- on `on_demand` networks, time does not advance while the chain is idle
+- time moves only when a block is committed: a halted chain stands still, and the
+  first block after a gap can carry an older timestamp
 - time-based logic runs only when a transaction executes
 - use `datetime.timedelta(...)` directly; do not `import datetime`
 
@@ -392,7 +393,7 @@ chain, contract, terms, deadline and nonce, and consume the nonce on success.
   smaller than 128 KiB
 
 Execution costs use raw meter units (`execution_chi = raw // 1000 + 5`).
-For metered transactions, revision 21 applies the governed `__chi_minimums`
+For metered transactions, the VM applies the governed `__chi_minimums`
 to both successful and failed calls. Before any unused-chi charge, take the
 maximum of execution chi, `min_tx_chi` and
 `ceil(signed_wire_bytes / bytes_per_chi)`. Fresh genesis sets those two
@@ -425,7 +426,8 @@ including with metering disabled.
 Budget limits: the chain's genesis fee policy caps one transaction at
 `max_tx_chi` (200,000 chi by default) and one block at `max_block_chi`
 (3,000,000 by default, counted over supplied chi); the VM never runs a V2 transaction past
-1,000,000 chi. Clients supply the simulated chi plus a fixed 2-chi margin.
+1,000,000 chi. Clients supply the simulated chi plus a margin: 2 chi, or more
+for validator withdrawals.
 
 Practical guidance:
 

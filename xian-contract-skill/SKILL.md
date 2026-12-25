@@ -145,7 +145,7 @@ Transfer({"from": ctx.caller, "to": to, "amount": amount})
   trailing fractional zeros (`"1000000"`, `"1.5"`), safe to embed in signed
   messages.
 - Use `now` for chain time. Do not call wall-clock APIs.
-- On on-demand networks, time advances only when blocks are produced.
+- Time advances only when a block is committed.
 - Use `datetime.timedelta(...)` directly when needed; do not import
   `datetime`.
 - Use `random.seed()` before deterministic random helpers, and only use them
@@ -234,7 +234,7 @@ Compare the returned owner with the intended address. If the receipt is
 missing, reconcile the original hash before considering another submission.
 
 Omit `chi` so the SDK simulates the deployment and supplies the simulated chi
-plus a 2-chi margin up to the SDK cap. On revision 21, the metered
+plus a 2-chi margin up to the SDK cap. The metered
 minimum depends on the signed size and `__chi_minimums`. See
 [limits and metering](references/contract-authoring-rules.md#limits-and-metering).
 An explicit
