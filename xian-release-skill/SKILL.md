@@ -30,16 +30,15 @@ plan --no-fetch`. The selection excludes only the named units. Skipping a
 provider can also change the dependent plans. Recheck the entire result.
 
 The orchestrator plans the core packages in release order. Plain `plan` also
-lists the independently released apps and the websites. For each one it shows
+lists the independently released apps and the websites. Every unit, its tag,
+workflow and registries come from `xian-meta/release-units.json`. For each one it shows
 unreleased changes, outdated version ranges and the packages that must be live
 first. It never tags an app. Confirm publishing destinations in each workflow.
 Private packages and source-only crates may deliberately have no registry
 release.
 
-A request to release everything covers the core packages, every listed app and
-the repos marked "released by hand" (`xian-bridge`, `xian-deploy`,
-`xian-tg-bot`). Name those three in the plan before you start, so the user can
-object. The exempt `xian-intentkit` fork stays out.
+A request to release everything covers the core packages and every listed app.
+The exempt `xian-intentkit` fork stays out.
 
 Record the intended units, versions, immutable source SHAs, dependency edges,
 tag names and publishing destinations in the release record. Track
@@ -106,6 +105,11 @@ pushed tag is not enough. For example, the DEX release installs from PyPI and
 fails while contracting is still building. A compiler release is not complete
 when npm succeeds but its Python wheel publication fails.
 
+`apply` does this for the core packages. It tags a unit once everything it
+installs is live, and it runs for hours, so start it in the background. When a
+release workflow fails, it stops and prints the run. Fix the cause and run
+`apply` again to continue. Order the apps yourself, as `plan` prints them.
+
 The stack is the last core release. Bump and tag `xian-dex-automation` after
 it, because the stack pins that repo's commit. Release `xian-deploy` after the
 stack as well.
@@ -129,7 +133,8 @@ a VM or compiler revision can need the new value.
 | JS SDK | Coordinated `@xian-tech/*` npm packages and GitHub release |
 | Browser wallet | `@xian-tech/wallet-core` npm package and extension assets |
 | Mobile, Xian Hub, DEX, automation, MCP server | Their existing GitHub release assets; inspect workflows for precise formats |
-| Bridge, deploy, Telegram bot | Tag and GitHub release by hand; no workflow and no assets |
+| Python client of the NFT site | `client-v<VERSION>` in `xian-nft` publishes `xian-tech-nft` to PyPI |
+| Bridge, deploy, Telegram bot | GitHub release without assets; the notes come from the annotated tag |
 | Stack | Container images and release evidence; run last |
 
 For the WebAssembly VM, verify a published, non-draft `vm-core-v<VERSION>`
@@ -190,16 +195,16 @@ jobs. Do not invent an image digest before publication. Record the pending
 handoff and any investigation checkpoint needed for later work; see
 [recovery and handoff](references/recovery-and-handoff.md).
 
-The three repos released by hand need green main validation and a pushed
-annotated tag. Then create the release with short notes that name the changes,
-the operator steps and a compare link:
+The bridge, deploy and Telegram bot workflows take the release notes from the
+annotated tag. Write short notes that name the changes, the operator steps and
+a compare link. The first line is the title of the tag, not part of the notes.
 
 ```bash
-gh release create "v$VERSION" --repo "xian-technology/$REPO" --verify-tag \
-  --title "$REPO $VERSION" --notes-file "$NOTES"
+git tag -a "v$VERSION" --cleanup=whitespace -F "$NOTES"
+git push origin "v$VERSION"
 ```
 
-Any other repo without a release workflow needs a supported release path before
+A repo without a release workflow needs a supported release path before
 tagging, or explicit user authorization for a manual exception. Do not
 normalize IntentKit's upstream `0.0.0` version: its fork release flow injects
 release metadata independently.
