@@ -66,7 +66,7 @@ when a platform or publishing step fails.
 ## Prepare, validate, then tag
 
 Use the same channel and unit selection for each phase. Confirm the
-installed orchestrator lists `prepare` and `verify` before proceeding.
+installed orchestrator lists `prepare`, `rehearse` and `verify` before proceeding.
 Stop if it can create untested commits while tagging.
 
 1. With approval for local preparation, run
@@ -76,15 +76,19 @@ Stop if it can create untested commits while tagging.
    Review the two Rust wheel locks and checksums for the final contracting
    SHA. Check any independently released packages separately.
 2. Validate each affected repo and push only approved preparation changes.
-3. Wait for validation on the **exact commit to be tagged**. Rerun the
+3. Run `python3 scripts/release_orchestrator.py rehearse`. It runs the release
+   workflows of the stack, ABCI and contracting on the pushed commits without
+   publishing. The stack takes hours. Run it again to see each state and to
+   restart failed ones. Fix a failure on `main` and rehearse the new commit.
+4. Wait for validation on the **exact commit to be tagged**. Rerun the
    plan and run `python3 scripts/release_orchestrator.py verify`. Require
    clean `main` matching `origin/main`. A changed provider SHA requires
    new downstream pins and checks.
-4. Recheck the selected plan against the ledger. Apply only ready units using
+5. Recheck the selected plan against the ledger. Apply only ready units using
    the orchestrator's supported selection controls (currently `--skip-unit`).
    All metadata synchronization for those units must already be a no-op;
    otherwise prepare the changes and validate their new SHA before tagging.
-5. Record tag SHAs and publishing workflow URLs. A pushed tag starts a release;
+6. Record tag SHAs and publishing workflow URLs. A pushed tag starts a release;
    it does not prove that its packages were published.
 
 Inspect checks when needed:
