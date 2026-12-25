@@ -45,18 +45,20 @@ down. Expiry of the outer approval cannot revoke a copied native record.
   Share it with the intended payer over their authorized channel. Authenticate
   the full invoice fingerprint separately when needed. The payer prepares with
   `send --private-wallet WALLET --from PUBLIC_FEE_PAYER --to INVOICE
-  --amount XIAN --chi-limit LIMIT --review-only`. This creates no record. These commands accept decimal XIAN with up to
-  eight decimal places. With `--invoice-fingerprint HEX` the local wallet
+  --amount XIAN --review-only`. This creates no record. These commands accept
+  decimal XIAN with up to eight decimal places. With `--invoice-fingerprint HEX` the local wallet
   checks the exact file against the supplied SHA-256 digest.
-- `private deposit WALLET --from PAYER --amount XIAN --chi-limit LIMIT
-  --out PLAN` prepares
+- `private deposit WALLET --from PAYER --amount XIAN --out PLAN` prepares
   either an exact public allowance or the deposit. Read the operation, obtain
   approval and confirm its committed receipt. If it was the allowance,
   repeat with a fresh output file for the deposit. A withdrawal uses
-  `private withdraw WALLET --from PAYER --amount XIAN --to PUBLIC_ADDRESS
-  --chi-limit LIMIT --out PLAN`. The amount at either boundary and the withdrawal address are
+  `private withdraw WALLET --from PAYER --amount XIAN --out PLAN`, and goes to
+  the payer's account unless `--to PUBLIC_ADDRESS` names another. The amount at either boundary and the withdrawal address are
   public. The fee payer is visible for every transaction.
-- Native deposits, payments and withdrawals use local numeric fee ceilings.
+- A payment spends two private pieces. When `private status` reports a single
+  piece, run `private prepare-spending WALLET --from PAYER --out PLAN` first.
+- Native deposits, payments and withdrawals use local numeric fee ceilings:
+  5,600 chi for a deposit and 44,000 for the others unless `--chi-limit` sets one.
   Public `currency.approve` can be simulated. To cancel an outstanding
   allowance, prepare `private revoke --from PAYER --out PLAN`, authorize the
   public proposal and confirm its receipt.
