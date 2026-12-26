@@ -152,6 +152,8 @@ def submit_reviewed_transfer(xian, args, reviewed_nonce, approved_chi):
   half the unused chi rounded down, so two unused chi cost one. A failed
   execution can still pay fees.
 - For token helpers use `xian.token().transfer(recipient, amount, mode="commit")`.
+  Check the recipient first: 64 lowercase hex characters without `0x`, or an
+  existing contract. A token accepts other text too, and what it sends there is lost.
   Pass an explicit reviewed amount to `xian.approve(contract=spender,
   token=token, amount=amount, mode="commit")`. The default allowance is large.
   Verify its receipt before the dependent action.
