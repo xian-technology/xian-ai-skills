@@ -32,7 +32,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: xian-technology/xian-cli
-          ref: d26c6553a2d9b242140f2c2dc1a0973a198b73e6
+          ref: 3e606b55e7fbb89eb66631428360323250d01d2d
           path: .inputs/xian-cli
           persist-credentials: false
 
@@ -40,7 +40,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: xian-technology/xian-contracting
-          ref: 21601b0e4d10ba1b7dbf626153bea0a7f33771f4
+          ref: 2afc8fb86e8d731e6b9f41fdb27116b7b552f142
           path: .inputs/xian-contracting
           persist-credentials: false
 
