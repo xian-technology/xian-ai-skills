@@ -22,9 +22,11 @@ requesting approval, signing and broadcasting are distinct actions.
   `xian-wallet --json --network PROFILE network check`.
 - Keep at least one profile once one has been saved. To remove the active
   profile, select a different saved profile with `network use NAME` first.
-- `account list` shows local addresses offline. `receive NAME` checks the
-  selected network through a synced node. An account that never sent anything can
-  receive on strict networks too, without a registration or a fee. `balance`,
+- `account create NAME` is free and gives an address that works at once. It
+  needs no registration. `account list` and `receive NAME` ask the selected
+  network which address works there. Use exactly that address, and pass on any
+  `note` in the answer. If there is no address yet, connect to the network
+  first. Never derive or guess one. `balance`,
   `portfolio`, `activity --refresh`, and `incoming` read wallet activity.
   `incoming` scans pages of indexed token events. Follow `next_offset`.
 - Operate from a separate agent wallet home. The vault, password files,
@@ -34,24 +36,30 @@ requesting approval, signing and broadcasting are distinct actions.
 
 ## Choose the signer
 
-For hybrid senders whose keys the network has, use the owner’s local approval path. The
-owner obtains a fresh public record via `account export-authority ADDRESS
---out authority.json` on an independent verifying node and reviews locally.
+Accounts in the owner's vault work with every approval route on every network:
+`approve --account NAME`, the Approvals tab, Telegram, and grants. The first
+transaction of a new account carries its public keys. The wallet handles that.
+
+If a command answers `upgrade_required`, the sender is an old address. The owner
+gives it new keys with `account upgrade NAME --out FOLDER`. If it answers
+`keys_replaced`, the owner adds the current keys with
+`account add-keys NAME --active-backup FILE`.
+
+An owner who signs on an offline machine obtains the public record via
+`account export-authority NAME --out authority.json` on an independent
+verifying node.
 
 ```sh
-xian-wallet approve proposal.json --active-backup active.json \
+xian-wallet approve proposal.json --account primary \
   --authority authority.json --out approval.json
 ```
 
-Return only the signed approval to the agent. Refresh that public record after rotation. The agent
-may prepare and submit a reviewed transfer and relay an exact signed rotation or
-recovery with `account submit-transition`. The owner generates its fresh keys
-offline with `account change-keys`, approves rotation or recovery with the
-current recovery credential or master, and confirms the committed record.
-Save and verify the encrypted replacement master. Keep the master, active backup and
-password on the owner's machines. Agent grants and message signing use
-classical credentials. XSC-002 permits and x402 payments use the active
-hybrid credentials. Never downgrade a hybrid sender to make a workflow work.
+Return only the signed approval to the agent. The agent may prepare and submit
+a reviewed transfer and relay an exact signed key change with
+`account submit-transition`. The owner generates fresh keys offline with
+`account change-keys` and keeps the phrase, master, active backup, and password
+on the owner's machines. Accounts with new keys sign transactions, not messages.
+Never use an old key there to make a workflow work.
 
 ## Request a specific approval
 
@@ -72,9 +80,9 @@ same global profile and home options to all examples below.
    `{"__fixed__":"1.25"}`. Use an exact recipient address in the review.
    `--to @name` pays a registered name. A word without `@` is only a saved
    contact. Tell the owner the full address, not just the name.
-2. For hybrid accounts use the local approval above. For an eligible classical
-   account, use the configured signer to request approval. It can route requests
-   to its Textual inbox or the configured Telegram user.
+2. Use the configured signer to request approval. It can route requests to its
+   Textual inbox or the configured Telegram user. Without a signer, the owner
+   approves locally as above.
 
    ```sh
    xian-wallet --json agent request proposal.json --socket "$SIGNER_SOCKET" \

@@ -22,7 +22,8 @@
   its exact contract name as `--asset` and quote the maximum in that token.
   Confirm the buyer has approved that asset before signing.
 - Ask the owner or trusted signer to review and approve the exact offer with
-  `x402 approve offer.json --active-backup FILE --out payment.json`. The agent can relay it with
+  `x402 approve offer.json --account NAME --out payment.json`. A new account needs one
+  earlier transaction for this. The agent can relay it with
   `x402 submit offer.json payment.json --out response.data`.
   Recover from an uncertain HTTP response using the same signed payment ID.
   Approval grants for token transfers do not cover x402 permits.
