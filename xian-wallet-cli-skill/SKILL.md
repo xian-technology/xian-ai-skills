@@ -45,6 +45,11 @@ gives it new keys with `account upgrade NAME --out FOLDER`. If it answers
 `keys_replaced`, the owner adds the current keys with
 `account add-keys NAME --active-backup FILE`.
 
+The owner moves accounts between the terminal, browser and mobile wallets with
+one encrypted file: `account backup --all --out FILE` writes it and
+`account restore-backup FILE` adds its accounts here. The browser and mobile
+wallets replace their accounts when they import it.
+
 An owner who signs on an offline machine obtains the public record via
 `account export-authority NAME --out authority.json` on an independent
 verifying node.
