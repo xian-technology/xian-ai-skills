@@ -160,7 +160,10 @@ one host at a time with the quorum check. Peer trust and voting membership
 are separate.
 
 From `xian-deploy`, bootstrap a new host with `playbooks/bootstrap.yml`
-before `playbooks/deploy.yml`.
+before `playbooks/deploy.yml`. Docker Compose is the default. For
+[rootless Podman](https://github.com/xian-technology/xian-deploy/blob/main/docs/OPERATIONS.md#rootless-podman)
+set `xian_container_runtime: podman` in the inventory before the bootstrap. The
+optional services of a localnet use Podman with `XIAN_CONTAINER_RUNTIME=podman`.
 Use `upgrade.yml` for an approved configuration or digest and `restart.yml`
 for the installed one. Check readiness between hosts. On Linux validators
 verify `chronyc tracking` and `chronyc sources -v`. The role requires external
