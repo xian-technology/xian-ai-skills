@@ -96,6 +96,10 @@ On-chain policy lives in the `xian-configs` system contracts:
   `claim_unbond`; reads include `get_active_validators`, `get_validator`,
   `get_policy_config`, `get_pending_candidates`, `get_delegation` and
   `get_pending_rewards`.
+  The registration payment stays as the first part of the self bond. Leaving or
+  unregistering turns the whole self bond into a pending unbond. `get_validator`
+  shows a genesis bonus as `locked_bonus` until `locked_bonus_until`; it goes to
+  `dao` if the validator leaves or is removed before.
 - `governance`: state patches, governed contract calls and protocol upgrades
   (`propose_state_patch`, `propose_contract_call`, `propose_protocol_upgrade`,
   `propose_protocol_cancel`, `vote`, `get_patch`, `is_patch_approved`).
