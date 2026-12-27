@@ -237,7 +237,8 @@ receipt = require_success(tx)
 
 Approve both underlying tokens to `con_dex` first, then add liquidity. The pair
 must have a registered bound LP token; bootstrap/operator code usually calls
-`con_pairs.registerLpToken(...)` before pair creation. Only pass the optional
+`con_pairs.registerLpToken(...)` before pair creation. It accepts only an unchanged
+`con_lp_token` with `minter_address="con_pairs"` and no contract owner. Only pass the optional
 `lpToken` argument to `addLiquidity(...)` when it matches the registered token.
 
 ```python
