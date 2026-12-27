@@ -74,13 +74,20 @@ verify the expected chain ID before relying on the endpoint.
 ## Choose a signer for writes
 
 Confirm the chain ID and sender independently. On a strict account-policy
-v2 network use a registered hybrid signer. A service can use
+v2 network use `AccountWallet` from `xian_py.account` (extras `hybrid` and `hd`).
+`AccountWallet.from_mnemonic(phrase, account_index=n)` gives the address offline
+and for free. It can receive at once. There is nothing to register: the first
+transaction carries the public keys and costs the same as any other. The client
+adds them by itself. Until then `_accounts.records` has no entry for the address,
+which is no reason to refuse it. Handle `AccountError` by its `code`.
+
+A service can use
 `xian_py.signers.load_signing_wallet` with `active_backup_file`,
 `backup_password`, `expected_address` and `chain_id` provided by its trusted
 local configuration. Keep master and recovery credentials offline. Verify
-the committed record after creation or rotation. Do not retry an admission
+the committed record after a rotation. Do not retry an admission
 failure with another credential format.
-[Hybrid custody](https://github.com/xian-technology/xian-py/blob/main/docs/GUIDE.md#hybrid-account-custody)
+[Accounts](https://github.com/xian-technology/xian-py/blob/main/docs/GUIDE.md#accounts)
 
 On a compatible classical network, `Wallet()` creates an unfunded account.
 `Wallet.from_mnemonic(phrase, account_index=n)` and

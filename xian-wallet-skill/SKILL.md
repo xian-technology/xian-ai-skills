@@ -21,17 +21,23 @@ For a terminal transfer or an agent grant, use `xian-wallet` and its
 ## Accounts and recovery
 
 Check the selected chain’s account policy before choosing a signing path.
-On strict networks, create or restore and activate a hybrid account before
-presenting its ordinary Receive QR. Use the draft address only for registration
-prefunding. Have the owner save and reopen the encrypted master before
-submission, then verify the committed account and activate it. Keep the master
-offline. An active credential can spend. Rotation and recovery require the
-current recovery credential. Keep these controls inside trusted wallet UI.
+An account of a phrase has two addresses: one for strict networks and one for
+all others. Show only the one that works on the selected network. A new account
+is ready at once. Nobody registers or pays anything, and its first transaction
+carries the public keys. Once a chain ID is known as strict, keep that, whatever a
+node says later: money sent to the other address there could be lost.
+
+An old address that a strict network lists can move to new keys once. A rotation
+replaces the keys of an account, and the phrase alone no longer opens it. Have the
+owner save and reopen the encrypted master before submission, then verify the
+committed account. Keep the master offline. An active credential can spend.
+Rotation and recovery require the current recovery credential. Keep these
+controls inside trusted wallet UI.
 
 Mnemonic accounts share the same indexed derivation with Python's
 `Wallet.from_mnemonic(phrase, account_index=n)` and
 `HDWallet(phrase).get_wallet(account_index=n)`. Matching phrase and index must
-produce the same Xian address across all surfaces; preserve this parity when
+produce the same Xian addresses across all surfaces; preserve this parity when
 changing import or recovery flows. MCP HD-wallet tools accept `account_index`
 and default to `0`.
 

@@ -23,8 +23,8 @@ requesting approval, signing and broadcasting are distinct actions.
 - Keep at least one profile once one has been saved. To remove the active
   profile, select a different saved profile with `network use NAME` first.
 - `account list` shows local addresses offline. `receive NAME` checks the
-  selected network through a synced node. On strict networks, register the
-  hybrid account and verify control of its keys before accepting funds. `balance`,
+  selected network through a synced node. An account that never sent anything can
+  receive on strict networks too, without a registration or a fee. `balance`,
   `portfolio`, `activity --refresh`, and `incoming` read wallet activity.
   `incoming` scans pages of indexed token events. Follow `next_offset`.
 - Operate from a separate agent wallet home. The vault, password files,
@@ -34,7 +34,7 @@ requesting approval, signing and broadcasting are distinct actions.
 
 ## Choose the signer
 
-For registered hybrid senders, use the owner’s local approval path. The
+For hybrid senders whose keys the network has, use the owner’s local approval path. The
 owner obtains a fresh public record via `account export-authority ADDRESS
 --out authority.json` on an independent verifying node and reviews locally.
 
