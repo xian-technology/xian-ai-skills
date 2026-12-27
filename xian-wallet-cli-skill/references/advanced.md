@@ -6,7 +6,10 @@
   When an allowance is needed, request a separate `dex allowance` proposal
   for the exact amount and specified router. Wait for its finalized receipt
   before `dex prepare`. Review the input token, minimum received, recipient,
-  pair, and deadline. Use a zero allowance if the owner asks to revoke it.
+  route, and deadline. Use a zero allowance if the owner asks to revoke it.
+  Swaps use up to three pools. `path` has their numbers and `route` the tokens.
+  `fee_tokens` take a fee of their own. While `includes_token_fees` is `false`,
+  less arrives than quoted. It becomes `true` once the allowance is there.
 - Use `nft inspect COLLECTION TOKEN_ID` to verify ownership and metadata.
   Use `nft transfer COLLECTION TOKEN_ID --from SENDER --to RECIPIENT
   --out proposal.json` through the regular approval pipeline.

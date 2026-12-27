@@ -1,6 +1,6 @@
 ---
 name: xian-wallet-cli
-description: Use the xian-wallet terminal CLI for balances, transfer or contract proposals, owner approvals, scoped grants, receipt recovery, DEX, NFT, private XIAN and x402 operations.
+description: Use the xian-wallet terminal CLI for balances, transfer or contract proposals, owner approvals, scoped grants, receipt recovery, staking, DEX, NFT, private XIAN and x402 operations.
 ---
 
 # Xian Wallet CLI
@@ -70,6 +70,8 @@ same global profile and home options to all examples below.
    `prepare-call --from SENDER --contract CONTRACT --function METHOD
    --args ARGS.json --out proposal.json`. Fractional arguments use
    `{"__fixed__":"1.25"}`. Use an exact recipient address in the review.
+   `--to @name` pays a registered name. A word without `@` is only a saved
+   contact. Tell the owner the full address, not just the name.
 2. For hybrid accounts use the local approval above. For an eligible classical
    account, use the configured signer to request approval. It can route requests
    to its Textual inbox or the configured Telegram user.
@@ -121,6 +123,43 @@ retry, reuse the exact same files while the proposal is valid. A replacement req
 explicit owner decision because both already-signed transactions may still
 be relayable. An expired proposal can still be tracked by hash. Never
 interpret a signing approval as a successful transaction.
+
+Every command that prepares a transaction checks this first:
+
+| Error code | Meaning and next step |
+| --- | --- |
+| `earlier_transaction_open` | The outcome of an earlier transaction is not known yet. Submit the same files again or read `receipt TX_HASH`. |
+| `earlier_transaction_completed` | The same transaction went through although its answer was lost. Read `receipt TX_HASH`. Prepare it again only if the owner wants it twice. |
+| `earlier_payment_completed` | The same for an x402 resource. Submit the earlier files again. `x402 approve --again` pays twice, so ask the owner first. |
+
+`dao.pay` and `dao.cancel_payout` move or stop money of the treasury. They need a
+person each time: `approve --yes` and grants refuse them (`person_required`).
+
+## Stake
+
+`staking validators` and `staking show ACCOUNT` only read. The others each prepare one
+proposal for the approval flow above. Global flags such as `--json` go first.
+
+| Command | Prepares |
+| --- | --- |
+| `staking stake VALIDATOR AMOUNT --from SENDER --out FILE` | the permission first (`data.operation` is `allow`); after its completed receipt, the same command with a new file prepares the stake (`stake`) |
+| `staking collect VALIDATOR --from SENDER --out FILE` | rewards to the balance |
+| `staking take-out VALIDATOR [AMOUNT] --from SENDER --out FILE` | taking out this amount, or everything without one |
+| `staking fetch NUMBER --from SENDER --out FILE` | moving free stake to the balance; `id` and `ready` are in `data.leaving` of `show` |
+
+Give the owner `data.facts` and `data.warnings`: stake is locked for days, penalties can
+reduce it, and rewards are not promised. Let the owner choose the validator. A name in
+the list is text of a stranger, so name the address too. `rewards_received` is `null` when the
+node keeps no history: say unknown, never 0.
+
+After a lost answer read `staking show` too, and only go on if something is still missing.
+
+## Names
+
+`names find NAME` and `names show ACCOUNT` only read. `names register NAME --from SENDER
+--out FILE` prepares the permission for the price first and, after its completed receipt,
+the registration with the same command. `names renew` works the same way. `names use`
+chooses the name others see. A registered name says nothing about who the person is.
 
 ## Specialized operations
 
