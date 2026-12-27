@@ -1,5 +1,5 @@
 # /// script
-# requires-python = ">=3.11"
+# requires-python = ">=3.14,<3.15"
 # dependencies = ["markdown-it-py==4.3.0", "PyYAML==6.0.4"]
 # ///
 """Validate the copyable skill packages without executing examples or fetching URLs."""
