@@ -89,6 +89,8 @@ On-chain policy lives in the `xian-configs` system contracts:
   `unjail_member`, `slash_member`, `set_member_power`,
   `change_registration_fee`, `chi_cost_change`, `change_types`,
   `update_policy`, `reward_change`, `dao_payout` and `topic_vote`.
+  An approved `dao_payout` waits seven days in the `dao` contract. Then anyone can
+  call `pay(proposal_id)`; until then its voters can call `cancel_payout(proposal_id)`.
   Operators use `register`, `update_registration`, `announce_leave`, `leave`,
   `bond_self`/`unbond_self`, `delegate`/`undelegate`, `claim_rewards` and
   `claim_unbond`; reads include `get_active_validators`, `get_validator`,
