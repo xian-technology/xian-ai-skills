@@ -53,7 +53,11 @@ fee-on-transfer selection, price impact, warnings, an opaque `plan_id`, a
 canonical SHA-256 digest, and issue/expiry timestamps. Show the full plan to the
 user before submission. Include the signer, recipient, actual spender and
 deadline. With a trusted local server configured for an encrypted active
-backup, pass `private_key=""` and the matching `plan_id` to the submit tool.
+backup, pass `private_key=""`, the matching `plan_id` and every field of the
+plan's `confirm` object to the submit tool: the recipient, the tokens, what is
+spent and the least that comes back. If one differs from the plan, nothing is
+signed and the plan is used up; make a fresh one. A slippage of 100 percent is
+refused.
 Keep credentials in the owner's signer. Never ask for a seed in chat, send
 a key to a remote tool or enable unsafe-wallet tools for a quote. If local
 signing is unavailable, return the plan for the owner's approval workflow.
