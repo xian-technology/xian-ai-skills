@@ -378,8 +378,10 @@ The following limits target `xvm-execution-23`, `xvm-gas-8` and
 `xian-admission-11`. Verify them against the deployed revision.
 
 For signed approvals use `crypto.verify_account(owner, message, signature)`.
-It checks both registered active signatures at the current epoch. Bind the
-chain, contract, terms, deadline and nonce, and consume the nonce on success.
+It checks both signatures against the account's current keys and epoch. An
+account's first transaction stores its keys, so the check returns `False` before
+it. Bind the chain, contract, terms, deadline and nonce, and consume the nonce
+on success.
 
 - execution depth (recursion plus cross-contract reentry): 128 frames
 - max hash dimensions: 16
