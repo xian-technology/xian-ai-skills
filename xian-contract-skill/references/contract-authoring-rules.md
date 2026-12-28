@@ -427,7 +427,7 @@ Budget limits: the chain's genesis fee policy caps one transaction at
 `max_tx_chi` (200,000 chi by default) and one block at `max_block_chi`
 (3,000,000 by default, counted over supplied chi); the VM never runs a V2 transaction past
 1,000,000 chi. Clients supply the simulated chi plus a margin: 2 chi, or more
-for validator withdrawals.
+for votes and validator withdrawals.
 
 Practical guidance:
 

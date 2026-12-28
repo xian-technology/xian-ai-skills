@@ -145,9 +145,10 @@ def submit_reviewed_transfer(xian, args, reviewed_nonce, approved_chi):
 
 - For automatic sizing omit `chi`. The SDK simulates with the signing nonce
   and raises `SimulationError` on a failed simulation. `chi_to_supply` adds
-  2 chi (20 for `validators.undelegate` and `unbond_self`, 120 for
-  `claim_unbond`, 1,900 for `vote` of `validators` and `governance`, when you pass the contract and function), caps at 200,000 and rejects estimates
-  above that SDK limit. Check the selected chain’s `max_tx_chi` and
+  2 chi. Pass the contract and function, because some calls get more: withdrawals
+  from a validator, votes of `validators` and `governance`, DAO votes and
+  `dao.cancel_payout`. It caps at 200,000 and rejects estimates above that SDK
+  limit. Check the selected chain’s `max_tx_chi` and
   `max_block_chi` as well. Blocks count supplied chi. An explicit `chi` overrides automatic sizing.
 - The VM applies the governed `__chi_minimums` before the unused-chi
   charge. Fresh defaults are the greater of 250 chi and one chi per started

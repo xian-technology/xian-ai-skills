@@ -34,12 +34,12 @@ committed account. Keep the master offline. An active credential can spend.
 Rotation and recovery require the current recovery credential. Keep these
 controls inside trusted wallet UI.
 
-Mnemonic accounts share the same indexed derivation with Python's
-`Wallet.from_mnemonic(phrase, account_index=n)` and
-`HDWallet(phrase).get_wallet(account_index=n)`. Matching phrase and index must
-produce the same Xian addresses across all surfaces; preserve this parity when
-changing import or recovery flows. MCP HD-wallet tools accept `account_index`
-and default to `0`.
+The same phrase and index must give the same address on every surface. Preserve
+this parity when changing import or recovery flows. The address for strict networks
+is that of `XianAccount.fromPhrase(phrase, n)` in `@xian-tech/client` and
+`AccountWallet.from_mnemonic(phrase, account_index=n)` in Python. The one for all
+others is that of `Wallet.from_mnemonic(phrase, account_index=n)`. The MCP server
+makes only the second kind and refuses on a strict network.
 
 ## Review and finality
 
