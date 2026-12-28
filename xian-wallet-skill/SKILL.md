@@ -39,7 +39,7 @@ this parity when changing import or recovery flows. The address for strict netwo
 is that of `XianAccount.fromPhrase(phrase, n)` in `@xian-tech/client` and
 `AccountWallet.from_mnemonic(phrase, account_index=n)` in Python. The one for all
 others is that of `Wallet.from_mnemonic(phrase, account_index=n)`. The MCP server
-makes only the second kind and refuses on a strict network.
+asks the node and returns the right one.
 
 ## Review and finality
 
