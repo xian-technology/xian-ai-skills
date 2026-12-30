@@ -1,9 +1,9 @@
 ---
 name: xian-wallet
-description: Implement or debug Xian browser extension and React Native wallet features, including window.xian, WalletConnect, approvals, hybrid account recovery, private payments and transaction review.
+description: Implement or debug the Xian browser extension and the shared React Native wallet app for mobile and Tauri desktops, including window.xian, WalletConnect, approvals, hybrid account recovery, private payments and transaction review.
 ---
 
-# Xian browser and mobile wallets
+# Xian browser, mobile and desktop wallets
 
 For a terminal transfer or an agent grant, use `xian-wallet` and its
 [operator guide](https://github.com/xian-technology/xian-wallet-cli/blob/main/docs/WALLET.md).
@@ -13,8 +13,10 @@ For a terminal transfer or an agent grant, use `xian-wallet` and its
 - `xian-wallet-browser` uses a Manifest V3 extension. Put custody, durable
   requests and permission policy in `packages/wallet-core`. Keep the bridge,
   background worker and review pages in `apps/wallet-extension`.
-- `xian-wallet-mobile` uses React Native. Trace a screen through the wallet
-  controller and secure storage. Compare the browser recovery behavior.
+- `xian-wallet-app` shares React Native screens and the wallet controller
+  across mobile and desktop. Check `src/desktop` and `src-tauri` for the
+  Tauri 2 integration. Keep platform-specific changes separate from shared
+  screens and compare recovery behavior on both platforms.
 - Both consume `@xian-tech/client` from `xian-js` for signing and RPC.
   Keep amounts, chain identity and signed bytes consistent across clients.
 
@@ -80,7 +82,7 @@ Important provider approval kinds:
 If you change request semantics, update both the provider handling and the
 approval summary/warning logic.
 
-## Mobile Wallet Model
+## Mobile and Desktop Wallet Model
 
 Grant only required Xian methods and events on the active chain. Check the
 live WalletConnect session, method, chain and account on every request.
@@ -97,7 +99,7 @@ WalletConnect for the same network configuration.
 - encrypted backup import/export and lock/unlock behavior
 
 For generic token factory, governance or admin calls, use Advanced Transaction
-on mobile or `xian_sendCall` through the browser approval flow. Give a flow
+in the app or `xian_sendCall` through the browser approval flow. Give a flow
 its own screen when it requires specialized validation, recovery or custody.
 
 ## Amounts And Decimals
@@ -167,11 +169,15 @@ npx playwright install chromium
 npm run test:browser --workspace xian-wallet-extension
 npm run test:visual --workspace xian-wallet-extension
 
-# Mobile wallet
-cd ../xian-wallet-mobile
+# Mobile and desktop wallet
+cd ../xian-wallet-app
 npm install
 npm run typecheck
 npm run test
+
+# Desktop UI checks with Playwright browsers installed
+npm run desktop:export
+npm run desktop:test
 ```
 
 Both wallet repos currently use npm with committed `package-lock.json` files.
