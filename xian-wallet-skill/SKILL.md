@@ -55,6 +55,13 @@ confirms execution. Treat the native response `tx already exists in mempool`
 as pending. Follow the original hash through finalization and test receipt
 recovery after a disconnect. Label local activity separately from indexed history.
 
+For public calls use `feePolicyFromSimulation(simulation)` from
+`@xian-tech/client`. Before simulation or when it returns `null`, read
+`client.getFeePolicy()`. Show `executionFee(used, policy)` for the estimate
+and use `feeReservation(budget, policy)` for Max. Keep the margin within
+`policy.maxTxChi` even on a free network. A zero estimate or missing rate
+cannot establish free mode.
+
 ## Browser Wallet Model
 
 The worker uses the browser-supplied frame origin. Reject opaque origins.
@@ -142,6 +149,11 @@ If a user reports "Node unreachable," validate the RPC endpoint first. A valid
 dashboard URL does not make the wallet operational by itself.
 
 ## Private XIAN recovery
+
+Keep private payments on a verified paid policy. For a confirmed refusal,
+use the SDK's `PrivatePaymentRefused` message. For `PrivatePaymentUnknown`,
+check the original transaction status before trying again. Never include raw
+node replies or signed transaction bytes in activity or error messages.
 
 On an experimental network with the native XIAN pool enabled, confirm the operator’s chain, pool and validating-node profile. Browser and mobile users enter private payments through the native XIAN **Send** and **Receive** screens. Create a fresh one-time invoice, share the complete `.xmi` file directly with the payer and use its full fingerprint for a second-channel check. Keep invoices out of public token transfers.
 

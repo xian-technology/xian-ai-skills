@@ -125,6 +125,7 @@ changes. A quote does not reserve a nonce.
 ```python
 from decimal import Decimal
 from xian_py import chi_to_supply
+from xian_py.fees import execution_fee, fee_policy_from_simulation, fee_reservation
 
 def quote_transfer(xian, recipient, amount_text):
     args = {"to": recipient, "amount": Decimal(amount_text)}
@@ -132,7 +133,10 @@ def quote_transfer(xian, recipient, amount_text):
     estimate = xian.estimate_chi("currency", "transfer", args, nonce=nonce)
     if estimate["simulation"].get("status") != 0:
         raise RuntimeError("Transfer simulation failed")
-    return args, nonce, chi_to_supply(estimate["estimated"])
+    policy = fee_policy_from_simulation(estimate["simulation"]) or xian.get_fee_policy()
+    used = estimate["estimated"]
+    budget = chi_to_supply(used, "currency", "transfer", max_tx_chi=policy["max_tx_chi"])
+    return args, nonce, budget, execution_fee(used, policy), fee_reservation(budget, policy)
 
 def submit_reviewed_transfer(xian, args, reviewed_nonce, approved_chi):
     if xian.refresh_nonce() != reviewed_nonce:
@@ -147,18 +151,19 @@ def submit_reviewed_transfer(xian, args, reviewed_nonce, approved_chi):
   and raises `SimulationError` on a failed simulation. `chi_to_supply` adds
   2 chi. Pass the contract and function, because some calls get more: withdrawals
   from a validator, votes of `validators` and `governance`, DAO votes and
-  `dao.cancel_payout`. It caps at 200,000 and rejects estimates above that SDK
-  limit. Check the selected chain’s `max_tx_chi` and
-  `max_block_chi` as well. Blocks count supplied chi. An explicit `chi` overrides automatic sizing.
+  `dao.cancel_payout`. Use the cap from the simulation. The default without
+  a policy is 200,000. Blocks count supplied chi. An explicit `chi` overrides
+  automatic sizing and must stay within the network's cap.
 - The VM applies the governed `__chi_minimums` before the unused-chi
   charge. Fresh defaults are the greater of 250 chi and one chi per started
   16 bytes of the signed transaction. Keep the actual signer and envelope
   in the estimate. A budget below the minimum fails admission.
-- Paid transactions reserve `chi_supplied / chi_rate` XIAN. Add the amount
-  for a native transfer. Read the rate with
-  `xian.get_state("chi_cost", "S", "value")`. Paid execution also charges
-  half the unused chi rounded down, so two unused chi cost one. A failed
-  execution can still pay fees.
+- The last two values from `quote_transfer` are the estimated execution fee
+  and the full reservation in XIAN. For a paid transfer add the reservation
+  to the amount when checking the balance. Actual execution can cost half
+  of unused chi, rounded down, in addition to the work done. A failed
+  execution can still pay fees. Only `tx_fee_mode == "free_metered"` waives
+  fees. If the policy cannot be verified, report that the fee is unknown.
 - For token helpers use `xian.token().transfer(recipient, amount, mode="commit")`.
   Check the recipient first: 64 lowercase hex characters without `0x`, or an
   existing contract. `send` and `token().transfer` refuse anything else. A plain
