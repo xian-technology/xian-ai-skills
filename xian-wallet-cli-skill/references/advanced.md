@@ -62,7 +62,7 @@ down. Expiry of the outer approval cannot revoke a copied native record.
 - A payment spends two private pieces. When `private status` reports a single
   piece, run `private prepare-spending WALLET --from PAYER --out PLAN` first.
 - Native deposits, payments and withdrawals use local numeric fee ceilings:
-  5,600 chi for a deposit and 44,000 for the others unless `--chi-limit` sets one.
+  5,600 chi for a deposit and 43,800 for the others unless `--chi-limit` sets one.
   Public `currency.approve` can be simulated. To cancel an outstanding
   allowance, prepare `private revoke --from PAYER --out PLAN`, authorize the
   public proposal and confirm its receipt.
@@ -85,3 +85,19 @@ down. Expiry of the outer approval cannot revoke a copied native record.
   identifies the network but cannot authenticate arbitrary RPC responses.
   Existing `shielded` scripting commands retain integer atomic amounts. One
   XIAN equals 100,000,000 atoms.
+- For optional encrypted exchange the owner creates a fresh local key with
+  `private exchange-key --out KEY` for each counterparty. Use
+  `private receive WALLET --invoice-key-file INVOICE_KEY --out INVOICE`
+  and `private send WALLET --invoice-key-file INVOICE_KEY` with the usual
+  payer, invoice, amount and output options. Confirm the decrypted invoice
+  fingerprint independently. Keep keys, passwords and records out of chat.
+- Only a human-approved private payment can be handed to a willing sponsor.
+  The owner runs `private request-sponsor WALLET --sponsor ADDRESS --to INVOICE
+  --amount XIAN --invoice-key-file INVOICE_KEY --invoice-fingerprint HEX
+  --key-file SPONSOR_KEY --out REQUEST`. Use a separate authenticated private
+  channel for each fresh key. The sponsor checks the independently agreed ID
+  with `private sponsor REQUEST --from ACCOUNT --key-file SPONSOR_KEY
+  --request-id HEX --max-chi 43800 --out PLAN`, then reviews and separately
+  approves the exact proposal. The public fee payer and time remain visible.
+  The local delay and expiry cannot revoke the inner payment. Check committed
+  results before retrying. Never automate either party's authorization.
