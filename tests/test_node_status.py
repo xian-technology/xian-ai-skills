@@ -2,6 +2,7 @@ import contextlib
 import importlib.util
 import io
 import unittest
+from http.client import IncompleteRead
 from pathlib import Path
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -47,6 +48,24 @@ class NodeStatusTest(unittest.TestCase):
                 node_status.get_status("http://127.0.0.1:26657")
         self.assertEqual(result.exception.code, 1)
         self.assertIn("timed out", stderr.getvalue())
+
+    def test_truncated_status_is_reported_without_a_traceback(self):
+        stderr = io.StringIO()
+        with (
+            patch.object(node_status, "urlopen", side_effect=IncompleteRead(b"{", 1)),
+            contextlib.redirect_stderr(stderr),
+            self.assertRaises(SystemExit) as result,
+        ):
+            node_status.get_status("http://127.0.0.1:26657")
+        self.assertEqual(result.exception.code, 1)
+        self.assertIn("Could not read node status", stderr.getvalue())
+
+    def test_truncated_probes_do_not_hide_node_status(self):
+        for endpoint in ("ready", "net_info"):
+            with self.subTest(endpoint=endpoint), patch.object(
+                node_status, "urlopen", side_effect=IncompleteRead(b"{", 1)
+            ):
+                self.assertEqual(node_status.probe("http://node", endpoint), "Unknown")
 
     def test_synced_replica_checks_peers_and_readiness_independently(self):
         status = {

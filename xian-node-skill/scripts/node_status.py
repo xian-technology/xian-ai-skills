@@ -4,6 +4,7 @@
 import argparse
 import json
 import sys
+from http.client import HTTPException
 from urllib.error import HTTPError
 from urllib.request import urlopen
 
@@ -17,7 +18,7 @@ def get_status(rpc_url: str) -> dict:
         if not isinstance(status, dict):
             raise ValueError("RPC response has no status object")
         return status
-    except (OSError, ValueError) as error:
+    except (OSError, HTTPException, ValueError) as error:
         print(f"Could not read node status from {rpc_url}: {error}", file=sys.stderr)
         raise SystemExit(1) from None
 
@@ -43,7 +44,7 @@ def probe(rpc_url: str, endpoint: str, minimum_height: int = 1) -> str:
         error.close()
         if endpoint == "ready" and error.code == 503:
             return "No"
-    except (OSError, KeyError, TypeError, ValueError):
+    except (OSError, HTTPException, KeyError, TypeError, ValueError):
         pass
     return "Unknown"
 

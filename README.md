@@ -66,8 +66,10 @@ Each folder works on its own. Pick by the work the agent should do:
 - `SKILL.md` — the entrypoint the agent reads
 - `references/` — supporting docs and snippets, linked from the entrypoint
 
-The [node skill](xian-node-skill/SKILL.md) also has a read-only status helper. For
-automation, use `xian node health` with the expected chain ID, and add `--require-bds` when
+The [node skill](xian-node-skill/SKILL.md) also has a read-only status helper.
+It reports `Unknown` when a readiness or peer response is cut short, so you can still
+see the node's height and signing status. For automation, use `xian node health`
+with the expected chain ID, and add `--require-bds` when
 the caller depends on verified indexed history. Use `xian-malachite keygen` for networking
 keys and `xian keys validator generate` for a separate local signing key. Keep private
 seeds out of prompts and command-line arguments.
