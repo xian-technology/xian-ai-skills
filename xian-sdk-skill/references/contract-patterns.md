@@ -61,6 +61,7 @@ def change_metadata(key: str, value: Any):
 @export
 def transfer(amount: decimal, to: str):
     assert amount > 0, "Amount must be positive"
+    assert isinstance(to, str) and to.strip(), "Recipient must be non-empty"
     assert balances[ctx.caller] >= amount, "Insufficient balance"
     balances[ctx.caller] -= amount
     balances[to] += amount
@@ -75,6 +76,7 @@ def approve(amount: decimal, to: str):
 @export
 def transfer_from(amount: decimal, to: str, main_account: str):
     assert amount > 0, "Amount must be positive"
+    assert isinstance(to, str) and to.strip(), "Recipient must be non-empty"
     assert approvals[main_account, ctx.caller] >= amount, "Not approved"
     assert balances[main_account] >= amount, "Insufficient balance"
     approvals[main_account, ctx.caller] -= amount
