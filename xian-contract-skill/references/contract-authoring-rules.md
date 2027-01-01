@@ -531,6 +531,7 @@ balances = Hash(default_value=0)
 @export
 def transfer(amount: decimal, to: str):
     assert amount > 0, "Amount must be positive"
+    assert isinstance(to, str) and to.strip(), "Recipient must be non-empty"
     sender = ctx.caller
     sender_balance = balances[sender]
     assert sender_balance >= amount, "Insufficient balance"
