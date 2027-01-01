@@ -32,7 +32,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: xian-technology/xian-cli
-          ref: 96a7ba415bd0b188177a1d01a62552d6ea4c2fdc
+          ref: 75c295f1d3bbcb81f970b7fef08caa7f29860d60
           path: .inputs/xian-cli
           persist-credentials: false
 
