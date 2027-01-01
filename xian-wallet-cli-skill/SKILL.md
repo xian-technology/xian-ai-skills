@@ -85,6 +85,15 @@ same global profile and home options to all examples below.
    `{"__fixed__":"1.25"}`. Use an exact recipient address in the review.
    `--to @name` pays a registered name. A word without `@` is only a saved
    contact. Tell the owner the full address, not just the name.
+
+   A fresh public proposal shows the estimated execution fee and the full
+   fee reservation, including any chi margin. Offline previews preserve
+   the chi limit but cannot verify the current fee in XIAN. Use
+   `--amount max` only for an explicitly requested full-balance transfer.
+   It leaves the fee budget on a paid network and can spend the full XIAN
+   balance on a free one. If the fee policy is unavailable or changes,
+   prepare a fresh proposal before seeking approval.
+
 2. Use the configured signer to request approval. It can route requests to its
    Textual inbox or the configured Telegram user. Without a signer, the owner
    approves locally as above.
