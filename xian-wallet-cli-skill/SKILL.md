@@ -187,5 +187,6 @@ chooses the name others see. A registered name says nothing about who the person
 
 Read [Advanced wallet workflows](references/advanced.md) for private XIAN,
 DEX, NFTs, x402 and WalletConnect. Private payments require owner-local
-review. Use `--review-only` for a preview. Creating a native record already
+review. Use `--review-only` for a preview. For opted-in pool fees, preview with `private spend --review-only`.
+Creating a native record already
 authorizes movement. Keep it on the owner’s machine through submission.

@@ -59,7 +59,14 @@ down. Expiry of the outer approval cannot revoke a copied native record.
   `private withdraw WALLET --from PAYER --amount XIAN --out PLAN`, and goes to
   the payer's account unless `--to PUBLIC_ADDRESS` names another. The amount at either boundary and the withdrawal address are
   public. The fee payer is visible for every transaction.
-- A payment spends two private pieces. When `private status` reports a single
+- On an opted-in experimental network, the owner can preview an account-free
+  fee with `private spend WALLET --invoice INVOICE --amount XIAN --review-only`.
+  For a public withdrawal replace the invoice with `--withdraw-to ADDRESS`.
+  The owner reviews the exact fee, recipient and total locally. A payment needs
+  four notes and two disjoint rings. A withdrawal needs two notes. Keep the
+  hash for recovery and verify finality before retrying. Never silently switch
+  to a public payer or forward a bearer frame to an agent.
+- A public-fee payment spends two private pieces. When `private status` reports a single
   piece, run `private prepare-spending WALLET --from PAYER --out PLAN` first.
 - Native deposits, payments and withdrawals use local numeric fee ceilings:
   5,600 chi for a deposit and 43,800 for the others unless `--chi-limit` sets one.
