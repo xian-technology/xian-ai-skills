@@ -41,7 +41,10 @@ preparing and again before signing. If the cap is lower, have the owner review
 a revised budget. Half of unused chi is charged on paid transactions, rounded
 down. Expiry of the outer approval cannot revoke a copied native record.
 
-- For private XIAN, use the owner's local engine and trusted validating node.
+- For private XIAN, use the owner's pinned local engine and trusted validating node.
+  The owner sets `XIAN_MATRICT_ENGINE` to the absolute bundle path and
+  `XIAN_MATRICT_ENGINE_SHA256` to its separately approved installation digest.
+  Never derive these values from a payment, accept remote code or request a password.
   The owner can open `ui` → **Private XIAN**, or run `private create --out WALLET`.
   Preserve the encrypted wallet with `account backup --private-wallet WALLET
   --out COPY`. Ask the owner to keep custody files and passwords local.
@@ -62,7 +65,11 @@ down. Expiry of the outer approval cannot revoke a copied native record.
 - On an opted-in experimental network, the owner can preview an account-free
   fee with `private spend WALLET --invoice INVOICE --amount XIAN --review-only`.
   For a public withdrawal replace the invoice with `--withdraw-to ADDRESS`.
-  The owner reviews the exact fee, recipient and total locally. An XPF1 payment needs
+  The owner reviews the network, pool, mode, recipient, amount, fee and total locally.
+  Owner-controlled automation must supply that preview’s `--review-id` with
+  `--authorize-and-submit`, the exact `--fee` and a new `--receipt` path.
+  Keep the ID local. A changed wallet or payment requires new owner review.
+  Never feed a newly computed ID directly into a submission. An XPF1 payment needs
   four notes and two disjoint rings. On a separately enabled test pool, add
   `--single-proof` to the invoice preview for XPF2. Two notes must cover
   the payment and fee. Never switch modes automatically. A withdrawal
