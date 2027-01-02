@@ -58,12 +58,15 @@ down. Expiry of the outer approval cannot revoke a copied native record.
   repeat with a fresh output file for the deposit. A withdrawal uses
   `private withdraw WALLET --from PAYER --amount XIAN --out PLAN`, and goes to
   the payer's account unless `--to PUBLIC_ADDRESS` names another. The amount at either boundary and the withdrawal address are
-  public. The fee payer is visible for every transaction.
+  public. A public fee payer or sponsor is visible. With private fees the amount of the fee is visible and the public payer address is absent.
 - On an opted-in experimental network, the owner can preview an account-free
   fee with `private spend WALLET --invoice INVOICE --amount XIAN --review-only`.
   For a public withdrawal replace the invoice with `--withdraw-to ADDRESS`.
-  The owner reviews the exact fee, recipient and total locally. A payment needs
-  four notes and two disjoint rings. A withdrawal needs two notes. Keep the
+  The owner reviews the exact fee, recipient and total locally. An XPF1 payment needs
+  four notes and two disjoint rings. On a separately enabled test pool, add
+  `--single-proof` to the invoice preview for XPF2. Two notes must cover
+  the payment and fee. Never switch modes automatically. A withdrawal
+  needs two notes and already uses one proof. Keep the
   hash for recovery and verify finality before retrying. Never silently switch
   to a public payer or forward a bearer frame to an agent.
 - A public-fee payment spends two private pieces. When `private status` reports a single
